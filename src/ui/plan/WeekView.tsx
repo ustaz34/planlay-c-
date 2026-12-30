@@ -28,8 +28,8 @@ export function WeekView({ day, now, onDay }: { day: Day; now: { day: Day; min: 
               </View>
               <View style={[styles.lane, { borderColor: t.line, backgroundColor: on ? t.panel : 'transparent' }]}>
                 {items.filter((i) => i.start !== null).map((i) => (
-                  <View key={i.task.id} style={{ position: 'absolute', left: 2, right: 2, top: y(i.start!), height: Math.max(5, y(i.end!) - y(i.start!) - 1.5), flexDirection: 'row', backgroundColor: i.done ? 'transparent' : t.kind[i.task.kind] + t.tint, borderWidth: i.done ? 1 : 0, borderColor: t.line }}>
-                    <View style={{ width: 6, backgroundColor: i.done ? t.line : t.dye[t.dyeOf[i.task.kind]].yarn }} />
+                  <View key={i.task.id} style={{ position: 'absolute', left: 2, right: 2, top: y(i.start!), height: i.task.dur ? Math.max(5, y(i.end!) - y(i.start!) - 1.5) : 5, flexDirection: 'row', backgroundColor: i.done || !i.task.dur ? 'transparent' : t.kind[i.task.kind] + t.tint, borderWidth: i.done && i.task.dur ? 1 : 0, borderColor: t.line }}>
+                    <View style={{ width: i.task.dur ? 6 : undefined, flex: i.task.dur ? undefined : 1, backgroundColor: i.done ? t.line : t.dye[t.dyeOf[i.task.kind]].yarn }} />
                   </View>
                 ))}
                 {on && now.min >= from && now.min <= to && <View style={{ position: 'absolute', left: 0, right: 0, top: y(now.min), height: 1.5, backgroundColor: t.danger }} />}

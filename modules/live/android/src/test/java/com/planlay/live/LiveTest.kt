@@ -56,14 +56,64 @@ class LiveTest {
     val now = System.currentTimeMillis()
     val run = Notifs.session(c, Session(json(since = now - min)), now)
     assertEquals("Rapor", title(run))
-    assertTrue(text(run).startsWith("1/2. tur, mola"))
+    assertTrue(text(run), text(run).startsWith("24 dk kaldı, mola "))
+    assertEquals("1/2. tur", run.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
     assertEquals(3, run.actions.size)
     val rest = Notifs.session(c, Session(json(acc = 26 * min, since = now)), now)
     assertEquals("Mola", title(rest))
+    assertTrue(text(rest), text(rest).startsWith("4 dk kaldı, 2. tur "))
     assertEquals("Molayı geç", rest.actions[1].title.toString())
     val stop = Notifs.session(c, Session(json(acc = 31 * min)), now)
-    assertEquals("Duraklatıldı, 24:00 kaldı", text(stop))
+    assertEquals("Duraklatıldı, 24 dk kaldı", text(stop))
     assertEquals(listOf("Devam et", "Bitir"), stop.actions.map { it.title.toString() })
+  }
+
+  @Test fun `kalan süre dakika dakika iner, son dakika ayrı yazılır`() {
+    assertEquals(listOf("25 dk kaldı", "18 dk kaldı", "2 dk kaldı", "Son dakika", "Son dakika", "1 sa kaldı", "1 sa 5 dk kaldı"),
+      listOf(25 * min, 17 * min + 20_000, min + 1, min, 1L, 60 * min, 65 * min).map { Notifs.left(it) })
+    // uyanma, yazının değiştiği ana denk gelir
+    for (left in listOf(25 * min, 17 * min + 20_000, min + 1, min, 900L)) {
+      val then = left - FocusService.untilTurn(left)
+      assertTrue("$left", then <= 0 || Notifs.left(then) != Notifs.left(left))
+      assertTrue("$left", FocusService.untilTurn(left) <= min + 20)
+    }
+    val now = System.currentTimeMillis()
+    assertTrue(text(Notifs.session(c, Session(json(acc = 24 * min + 30_000, since = now)), now)).startsWith("Son dakika, mola"))
+    val run = Notifs.session(c, Session(json(since = now)), now)
+    assertEquals(Notification.VISIBILITY_PUBLIC, run.visibility)
+    assertTrue(run.flags and Notification.FLAG_ONGOING_EVENT != 0)
+  }
+
+  @Test fun `geçişler kendi sesiyle, kendi kanalından gelir`() {
+    val now = System.currentTimeMillis()
+    if (android.os.Build.VERSION.SDK_INT >= 26) Notifs.manager(c).createNotificationChannel(android.app.NotificationChannel("signal", "eski", 4))
+    Notifs.channels(c)
+    assertNull(Notifs.manager(c).getNotificationChannel("signal"))
+    for ((id, name) in listOf(Notifs.FOCUS to "odak", Notifs.REST to "mola", Notifs.DONE to "bitti")) {
+      val ch = Notifs.manager(c).getNotificationChannel(id)
+      assertEquals("android.resource://${c.packageName}/raw/$name", ch.sound.toString())
+      assertEquals(4, ch.importance)
+      assertTrue(c.resources.getIdentifier(name, "raw", c.packageName) != 0)
+    }
+    val live = Notifs.manager(c).getNotificationChannel("live")
+    assertNull(live.sound); assertEquals(3, live.importance)
+    Notifs.signal(c, Session(json(acc = 26 * min, since = now)), now)
+    assertEquals(Notifs.REST, note(Notifs.SIGNAL_ID).channelId)
+    Notifs.signal(c, Session(json(acc = 31 * min, since = now)), now)
+    assertEquals(Notifs.FOCUS, note(Notifs.SIGNAL_ID).channelId)
+    Notifs.done(c, Session(json()), 50 * min)
+    assertEquals(Notifs.DONE, note(Notifs.DONE_ID).channelId)
+  }
+
+  @Test fun `widget'ta işaretlenen iş hatırlatılmaz`() {
+    val r = JSONObject().put("id", "t:2026-12-30").put("type", "plan").put("at", 0).put("title", "Diş hekimi")
+    val p = c.getSharedPreferences("planlay_lists", Context.MODE_PRIVATE)
+    fun op(on: Boolean) = JSONObject().put("t", "task").put("list", "").put("item", "t").put("day", "2026-12-30").put("on", on)
+    fun fire() { Notifs.manager(c).cancelAll(); ReminderReceiver().onReceive(c, Intent().setAction(ReminderReceiver.FIRE).putExtra("reminder", r.toString())) }
+    p.edit().putString("ops", JSONArray().put(op(true)).toString()).commit(); fire()
+    assertEquals(0, shadowOf(Notifs.manager(c)).allNotifications.size)
+    p.edit().putString("ops", JSONArray().put(op(true)).put(op(false)).toString()).commit(); fire()
+    assertEquals(1, shadowOf(Notifs.manager(c)).allNotifications.size)
   }
 
   @Test fun `servis başlatır, duraklatır, bitirir ve kaydı saklar`() {

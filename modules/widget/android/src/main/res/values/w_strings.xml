@@ -2,6 +2,8 @@
 <resources>
   <string name="w_name">Liste</string>
   <string name="w_about">Bir listeni ana ekranda gösterir; satırlar oradan işaretlenir.</string>
+  <string name="w_today">Bugün</string>
+  <string name="w_today_about">Bugünün işleri ve takip kayıtları; sıradaki iş önde. Satıra dokununca işaretlenir.</string>
   <style name="WPick" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/w_bg</item>
     <item name="android:statusBarColor">@color/w_bg</item>

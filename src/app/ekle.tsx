@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { addDays, clock, dayName, dur, nowMin, today, type Day } from '../lib/dates';
+import { addDays, clock, dayName, dur, len, nowMin, today, type Day } from '../lib/dates';
 import { parse } from '../lib/parse';
-import { gaps, itemsOf, keyOf, round5 } from '../lib/plan';
+import { clashes, gaps, itemsOf, keyOf, round5 } from '../lib/plan';
 import { anchor, describe } from '../lib/repeat';
 import type { Task } from '../lib/types';
 import { useStore } from '../store';
@@ -58,7 +58,7 @@ export default function Edit() {
   const toggle = (x: Panel) => setPanel(panel === x ? null : x);
 
   const others = useMemo(() => (f.day ? itemsOf(tasks, f.day).filter((i) => i.task.id !== old?.id) : []), [tasks, f.day, old]);
-  const clash = f.start === null ? undefined : others.find((i) => i.start !== null && !i.done && i.start < f.start! + f.dur && i.end! > f.start!);
+  const clash = f.start === null ? undefined : others.find((i) => clashes(f.start!, f.dur, i));
   const from = f.day === today() ? Math.max(nowMin(), settings.dayStart) : settings.dayStart;
   const hole = f.day ? gaps(others, round5(from), settings.dayEnd).find((g) => g.to - round5(g.from) >= f.dur) : undefined;
   const live = goals.filter((g) => g.key >= keyOf(g.scope, today()) || g.id === f.goal);
@@ -89,7 +89,7 @@ export default function Edit() {
       <View style={styles.chips}>
         <Chip icon="plan" text={f.day ? dayName(f.day) : 'Sepet'} on={panel === 'day'} onPress={() => toggle('day')} />
         <Chip icon="saat" text={f.start === null || !f.day ? 'Saat yok' : clock(f.start)} on={panel === 'start'} onPress={() => toggle('start')} />
-        <Chip text={dur(f.dur)} on={panel === 'dur'} onPress={() => toggle('dur')} label={`Süre ${dur(f.dur)}`} />
+        <Chip text={len(f.dur)} on={panel === 'dur'} onPress={() => toggle('dur')} label={f.dur ? `Süre ${dur(f.dur)}` : 'Süresiz'} />
         <Chip text={kind} on color={t.kind[f.kind]} onColor={t.onKind[f.kind]} onPress={() => toggle('kind')} label={`Tür ${kind}`} />
         <Chip icon="tekrar" text={describe(f.repeat, f.day ?? today())} on={panel === 'repeat'} onPress={() => toggle('repeat')} />
         {f.start !== null && f.day && <Chip icon="zil" text={f.remind ? 'Hatırlat' : 'Sessiz'} on={false} onPress={() => put({ remind: !f.remind })} label={f.remind ? 'Hatırlatma açık' : 'Hatırlatma kapalı'} />}
@@ -108,9 +108,11 @@ export default function Edit() {
           </View>
         </>}
         {panel === 'dur' && <View style={styles.chips}>
+          <Chip text="Süresiz" on={!f.dur} onPress={() => put({ dur: 0 })} />
           {DURS.map((m) => <Chip key={m} text={dur(m)} on={f.dur === m} onPress={() => put({ dur: m })} />)}
-          <Step label="Süre" value={dur(f.dur)} onMinus={() => put({ dur: Math.max(5, f.dur - 5) })} onPlus={() => put({ dur: Math.min(720, f.dur + 5) })} />
+          {f.dur > 0 && <Step label="Süre" value={dur(f.dur)} onMinus={() => put({ dur: Math.max(5, f.dur - 5) })} onPlus={() => put({ dur: Math.min(720, f.dur + 5) })} />}
         </View>}
+        {panel === 'dur' && !f.dur && <T size="s" soft style={{ marginTop: 10 }}>Ne kadar süreceği belli olmayan iş. Gününde ve saatinde görünür, zamanını doldurmaz, başka işle çakışmaz.</T>}
         {panel === 'kind' && <KindPick value={f.kind} onPick={(kind) => { put({ kind }); setPanel(null); }} />}
         {panel === 'repeat' && <RepeatPick value={f.repeat} day={f.day ?? today()} onPick={(repeat) => put({ repeat, day: f.day ?? today() })} onDay={() => setPanel('day')} />}
         {panel === 'goal' && <View style={styles.chips}>

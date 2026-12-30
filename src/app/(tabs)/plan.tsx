@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler';
+import { GestureDetector, GestureStateManager, useManualGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeIn, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { addDays, addMonths, dayName, DAYS, fromDay, MONTHS, weekday, weekNo, weekOf, type Day } from '../../lib/dates';
@@ -9,13 +9,13 @@ import { dayAt } from '../../lib/grid';
 import { itemsOf, planDay } from '../../lib/plan';
 import type { Scope } from '../../lib/types';
 import { useStore } from '../../store';
-import { PAD } from '../../theme';
+import { PAD, useTheme } from '../../theme';
 import { DayView } from '../../ui/plan/DayView';
 import { Goals } from '../../ui/plan/Goals';
 import { MonthView } from '../../ui/plan/MonthView';
 import { WeekView } from '../../ui/plan/WeekView';
 import { YearView } from '../../ui/plan/YearView';
-import { PinchCtx, PlanScroll, Scenes, type Trip } from '../../ui/plan/Zoom';
+import { PinchCtx, PlanScroll, Scenes, Stage, type Trip } from '../../ui/plan/Zoom';
 import { Btn, buzz, IconBtn, Seg, T, Title } from '../../ui/kit';
 import { Page, usePageScroll } from '../../ui/Page';
 import { useNow } from '../../ui/useNow';
@@ -51,6 +51,7 @@ const STEP = Math.log(1.9);
 
 function Body() {
   const now = useNow();
+  const t = useTheme();
   const [level, setLevel] = useState(0);
   // null bugünü izler; gece yarısı geçince ekran da geçer
   const [picked, setPicked] = useState<Day | null>(null);
@@ -68,31 +69,58 @@ function Body() {
   const home = useSharedValue(0);
   const veil = useSharedValue(0);
   const start = useSharedValue(0);
-  const live = useRef<{ from: number; day: Day; busy: boolean }>({ from: 0, day: '', busy: false });
+  // busy: geçiş sürüyor; up: perde ekranda; id: geç hazırlanan sahne eski geçişe karışmasın
+  const live = useRef({ from: 0, day: '' as Day, busy: false, up: false, id: 0 });
+  /** Son hazırlanan sahneler; ikinci parmak değince kurulur, kıstırma başlayınca hazır olur */
+  const stage = useRef<Stage | null>(null);
 
   const show = useCallback((d: Day) => { scroll.set(0); setPicked(d === now.day ? null : d); }, [scroll, now.day]);
+  const clear = useCallback(() => { live.current.busy = false; live.current.up = false; setTrip(null); }, []);
   /** Varılan görünüm yerleşir; yakınlaşıldıysa parmağın altındaki gün seçilir */
   const land = useCallback((to: number) => {
     const { from, day: d } = live.current;
     if (to !== from) { if (to < from) show(d); else scroll.set(0); }
     live.current.from = to;
     setLevel(to);
-    setTrip((x) => x && { ...x, end: true });
-  }, [show, scroll]);
-  const clear = useCallback(() => { live.current.busy = false; setTrip(null); }, []);
+    if (live.current.up) return setTrip((x) => x && { ...x, end: true });
+    // perde açılmadan bitti: sahneler artık gerekmez
+    live.current.id++;
+    live.current.busy = false;
+    home.set(to);
+  }, [show, scroll, home]);
+  const stageFor = useCallback((d: Day) => {
+    const y = scroll.get(), old = stage.current;
+    if (old && old.day === d && old.from === level && old.scroll === y && old.tag === tasks) return old;
+    return (stage.current = new Stage({ t, tasks, settings, W: size.W, H: size.H, day: d, now }, level, y));
+  }, [scroll, level, tasks, settings, size, now, t]);
+  /** Sahneler hazır olunca perde açılır */
+  const raise = useCallback((d: Day, lo: number, hi: number, to?: number) => {
+    const id = ++live.current.id, s = stageFor(d);
+    live.current = { ...live.current, from: level, day: d, busy: true, up: false, id };
+    s.loadAll(lo, hi).then(() => {
+      if (live.current.id !== id) return;
+      live.current.up = true;
+      setTrip({ stage: s, from: level, lo, hi, to });
+    }, () => { if (live.current.id === id) live.current.busy = false; });
+  }, [level, stageFor]);
+  const lo0 = Math.max(0, level - 1), hi0 = Math.min(2, level);
+  /** İkinci parmak değdi: kıstırma belli olmadan komşu sahneler hazırlanır */
+  const ready = useCallback((x: number, y: number) => {
+    if (!live.current.busy && !still && size.W) stageFor(dayAt(level, x, y + scroll.get(), size.W, day)).loadAll(lo0, hi0).catch(() => {});
+  }, [level, day, size.W, scroll, still, stageFor, lo0, hi0]);
   const begin = useCallback((x: number, y: number) => {
     if (live.current.busy) return setTrip((v) => v && { ...v, lo: 0, hi: 2, to: undefined, end: false });
-    const d = dayAt(level, x, y + scroll.get(), size.W, day);
-    live.current = { from: level, day: d, busy: !still };
-    if (!still) setTrip({ from: level, lo: Math.max(0, level - 1), hi: Math.min(2, level), day: d, scroll: scroll.get() });
-  }, [level, day, size.W, scroll, still]);
+    // parmaklar bu arada az oynadıysa hazırlanan gün geçerli kalır
+    const s = stage.current, near = s && s.from === level && s.scroll === scroll.get() && s.tag === tasks;
+    const d = near ? s.day : dayAt(level, x, y + scroll.get(), size.W, day);
+    if (still) live.current = { ...live.current, from: level, day: d }; else raise(d, lo0, hi0);
+  }, [level, day, size.W, scroll, still, tasks, raise, lo0, hi0]);
   /** Sekme ve dokunma da aynı yoldan geçer */
-  const zoomTo = (to: number, d: Day = day) => {
+  const zoomTo = useCallback((to: number, d: Day = day) => {
     if (live.current.busy || (to === level && d === day)) return;
-    live.current = { from: level, day: d, busy: !still };
-    if (still) { z.set(to); land(to); return; }
-    setTrip({ from: level, lo: Math.min(2, Math.min(level, to)), hi: Math.max(0, Math.max(level, to) - 1), day: d, scroll: scroll.get(), to });
-  };
+    if (still) { live.current = { ...live.current, from: level, day: d }; z.set(to); land(to); return; }
+    raise(d, Math.min(2, Math.min(level, to)), Math.max(0, Math.max(level, to) - 1), to);
+  }, [day, level, still, z, land, raise]);
 
   useEffect(() => {
     if (!trip) return;
@@ -107,12 +135,26 @@ function Body() {
       z.set(withTiming(to, { duration: 260 + 150 * Math.abs(to - trip.from), easing: Easing.inOut(Easing.cubic) }, (ok) => { 'worklet'; if (ok) scheduleOnRN(land, to); }));
     } else if (trip.lo > 0 || trip.hi < 2) {
       // parmak daha uzağa giderse öbür sahneler de hazır olsun
-      const id = requestAnimationFrame(() => setTrip((v) => v && !v.end && v.to === undefined ? { ...v, lo: 0, hi: 2 } : v));
-      return () => cancelAnimationFrame(id);
+      let on = true;
+      const id = requestAnimationFrame(() => trip.stage.loadAll(0, 2).then(() => { if (on) setTrip((v) => v && !v.end && v.to === undefined ? { ...v, lo: 0, hi: 2 } : v); }));
+      return () => { on = false; cancelAnimationFrame(id); };
     }
   }, [trip, level, home, veil, z, land, clear]);
 
+  const tag = useSharedValue(-1);
+  const two = useManualGesture({
+    onTouchesDown: (e) => {
+      'worklet';
+      if (e.numberOfTouches < 2) return;
+      GestureStateManager.activate(e.handlerTag);
+      if (tag.get() >= 0) GestureStateManager.fail(tag.get());
+      const [a, b] = e.allTouches;
+      scheduleOnRN(ready, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    },
+    onTouchesUp: (e) => { 'worklet'; if (e.numberOfTouches < 2) GestureStateManager.deactivate(e.handlerTag); },
+  });
   const pinch = usePinchGesture({
+    simultaneousWith: two,
     onActivate: (e) => {
       'worklet';
       const z0 = z.get();
@@ -141,11 +183,25 @@ function Body() {
 
   const zoom = at(level);
   const shown = at(near);
-  const day1 = trip && near < trip.from ? trip.day : day;
+  const day1 = trip && near < trip.from ? trip.stage.day : day;
   const [title, sub] = titleOf(shown, day1, now.day);
-  const canPlan = zoom === 'day' && day >= now.day && planDay(itemsOf(tasks, day), day === now.day ? Math.max(now.min, settings.dayStart) : settings.dayStart, settings.dayEnd).placed.length > 0;
+  const canPlan = useMemo(() => zoom === 'day' && day >= now.day && planDay(itemsOf(tasks, day), day === now.day ? Math.max(now.min, settings.dayStart) : settings.dayStart, settings.dayEnd).placed.length > 0, [zoom, day, now, tasks, settings]);
   const away = titleOf(shown, now.day, now.day)[0] !== title;
-  const ctx = useMemo(() => ({ pinch, locked: !!trip && !trip.end }), [pinch, trip]);
+  const locked = !!trip && !trip.end;
+  const ctx = useMemo(() => ({ pinch, two, tag, locked }), [pinch, two, tag, locked]);
+  const both = useSimultaneousGestures(pinch, two);
+  const plan = useCallback(() => router.push({ pathname: '/oneri', params: { day } }), [day]);
+  // başlık ve sekme geçişte değişirken alttaki görünüm yeniden kurulmasın
+  const view = useMemo(() => (zoom === 'day' ? (
+    <DayView day={day} now={now} H={size.H} onPlan={canPlan ? plan : undefined} />
+  ) : (
+    <PlanScroll contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 80 }}>
+      {zoom === 'week' && <WeekView day={day} now={now} onDay={(d) => zoomTo(0, d)} />}
+      {zoom === 'month' && <MonthView day={day} now={now.day} onDay={(d) => zoomTo(0, d)} />}
+      {zoom === 'year' && <YearView day={day} now={now.day} onMonth={(d) => zoomTo(2, d)} />}
+      <Goals scope={zoom} day={day} />
+    </PlanScroll>
+  )), [zoom, day, now, size.H, canPlan, plan, zoomTo]);
 
   return (
     <>
@@ -160,24 +216,15 @@ function Body() {
       </View>
       <View style={{ paddingHorizontal: PAD, paddingBottom: 12 }}><Seg value={shown} options={ZOOMS} onPick={(v) => zoomTo(indexOf(v))} /></View>
       <PinchCtx.Provider value={ctx}>
-        <GestureDetector gesture={pinch}>
+        <GestureDetector gesture={both}>
           <View style={{ flex: 1 }} collapsable={false} onLayout={(e) => setSize({ W: e.nativeEvent.layout.width, H: e.nativeEvent.layout.height })}>
             <Animated.View style={[{ flex: 1 }, real]}>
               <Animated.View key={`${zoom}:${zoom === 'day' ? day : titleOf(zoom, day, now.day)[0]}`} style={{ flex: 1 }}
                 entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}>
-                {zoom === 'day' ? (
-                  <DayView day={day} now={now} H={size.H} onPlan={canPlan ? () => router.push({ pathname: '/oneri', params: { day } }) : undefined} />
-                ) : (
-                  <PlanScroll contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 80 }}>
-                    {zoom === 'week' && <WeekView day={day} now={now} onDay={(d) => zoomTo(0, d)} />}
-                    {zoom === 'month' && <MonthView day={day} now={now.day} onDay={(d) => zoomTo(0, d)} />}
-                    {zoom === 'year' && <YearView day={day} now={now.day} onMonth={(d) => zoomTo(2, d)} />}
-                    <Goals scope={zoom} day={day} />
-                  </PlanScroll>
-                )}
+                {view}
               </Animated.View>
             </Animated.View>
-            {trip && size.W > 0 && <Scenes z={z} veil={veil} trip={trip} W={size.W} H={size.H} now={now} />}
+            {trip && size.W > 0 && <Scenes z={z} veil={veil} trip={trip} />}
           </View>
         </GestureDetector>
       </PinchCtx.Provider>

@@ -3,8 +3,8 @@ import { NativeModule, requireOptionalNativeModule } from 'expo';
 type Events = { onOps: () => void };
 
 export declare class WidgetModule extends NativeModule<Events> {
-  /** Uygulamadaki listelerin son hâli; seen: uygulamanın işlediği son widget işlemi */
-  sync(lists: string, seen: number): Promise<void>;
+  /** Listelerin ve önümüzdeki günlerin son hâli; seen: uygulamanın işlediği son widget işlemi */
+  sync(lists: string, agenda: string, seen: number): Promise<void>;
   /** Diske yazıldığı kesin olan işlemler günlükten düşer */
   settle(seq: number): void;
   /** after'dan sonraki widget işlemleri */

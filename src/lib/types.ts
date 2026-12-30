@@ -15,6 +15,7 @@ export type Task = {
   day: Day | null;
   /** Gece yarısından dakika; boşsa saati yok */
   start: number | null;
+  /** Dakika; 0 süresiz iştir: saati varsa yalnız bir andır, zamanı doldurmaz ve kimseyle çakışmaz */
   dur: number;
   repeat: Repeat;
   /** Bittiği günler. Tekrarsız işte en çok bir gün olur. */
@@ -49,5 +50,7 @@ export type Settings = {
   review: number | null;
   lead: number;
   theme: 'auto' | 'light' | 'dark';
+  /** Takip kayıtları Bugün ekranında ve Bugün widget'ında görünür */
+  trackToday: boolean;
   onboarded: boolean;
 };

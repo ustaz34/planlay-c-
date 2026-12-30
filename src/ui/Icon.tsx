@@ -20,6 +20,10 @@ const LINES = {
   hedef: 'M12 3l3 3 3 3 3 3-3 3-3 3-3 3-3-3-3-3-3-3 3-3 3-3zM12 9l3 3-3 3-3-3z',
   saat: 'M12 3l6.4 2.6L21 12l-2.6 6.4L12 21l-6.4-2.6L3 12l2.6-6.4zM12 7.5V12l3 2',
   tamam: 'M4.5 12.5l5 5 10-11',
+  bolum: 'M4 5.5h16M4 11.5h9M4 17.5h7M17.5 12.5v9M13 17h9',
+  tarz: 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z',
+  isler: 'M4 4h16v16H4zM8 8.8h8M8 12h8M8 15.2h5',
+  ara: 'M10.5 4l4.6 1.9 1.9 4.6-1.9 4.6-4.6 1.9-4.6-1.9L4 10.5l1.9-4.6zM15.5 15.5l5 5',
   sepet: 'M3.5 9h17l-2 11h-13zM8 9l3-6M16 9l-3-6',
 } as const;
 export type IconName = keyof typeof LINES | 'bugun';

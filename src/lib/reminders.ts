@@ -11,8 +11,9 @@ export type Reminder = {
 };
 export type Paint = { kind: (k: Task['kind']) => string; rest: string };
 
-/** İşin süresini pomodoro turlarına böler; bir turdan kısa iş tek parça olur */
-export function segsFor(minutes: number, s: { focus: number; rest: number; longRest: number }) {
+/** İşin süresini pomodoro turlarına böler; bir turdan kısa iş tek parça olur. Süresiz iş alışılmış turlarla açılır. */
+export function segsFor(minutes: number, s: { focus: number; rest: number; longRest: number; rounds: number }) {
+  if (!minutes) return plan(s.focus, s.rest, s.longRest, s.rounds);
   if (minutes <= s.focus * 1.5) return plan(minutes, 0, 0, 1);
   const rounds = Math.max(2, Math.round((minutes + s.rest) / (s.focus + s.rest)));
   return plan(s.focus, s.rest, s.longRest, rounds);
@@ -34,7 +35,7 @@ export function reminders(s: State, paint: Paint, now = new Date()): Reminder[] 
       if (i.start === null || i.done || !i.task.remind) continue;
       out.push({
         id: `${i.task.id}:${day}`, type: 'plan', taskId: i.task.id, at: at(day, i.start) - s.settings.lead * 60000,
-        title: i.task.title, text: `${clock(i.start)}, ${dur(i.task.dur)}`, path: 'bugun', color: paint.kind(i.task.kind),
+        title: i.task.title, text: i.task.dur ? `${clock(i.start)}, ${dur(i.task.dur)}` : clock(i.start), path: 'bugun', color: paint.kind(i.task.kind),
         session: sessionFor(i.task, segsFor(i.task.dur, s.settings), paint),
       });
     }

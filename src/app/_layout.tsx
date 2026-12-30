@@ -19,6 +19,8 @@ import { ThemeCtx, useThemeValue } from '../theme';
 import { useWidgetSync } from '../widget';
 
 SplashScreen.preventAutoHideAsync();
+/** Widget ya da bildirimden açılan pencerenin arkasında sekmeler durur, kapanınca oraya dönülür */
+export const unstable_settings = { anchor: '(tabs)' };
 
 export default function Root() {
   const t = useThemeValue();
@@ -39,6 +41,7 @@ export default function Root() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="bugun" options={{ animation: 'none' }} />
             <Stack.Screen name="ayarlar" />
+            <Stack.Screen name="isler" />
             <Stack.Screen name="liste/[id]" />
             <Stack.Screen name="ekle" options={sheet} />
             <Stack.Screen name="oneri" options={sheet} />

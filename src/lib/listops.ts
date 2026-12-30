@@ -3,7 +3,7 @@
 // Aynı hesap modules/widget içindeki Lists.kt'de ikizdir; birlikte değişmeli (ortak örnekler: modules/widget/fixtures/ops.json).
 import { catsOf } from './lists';
 import type { Day } from './dates';
-import type { List, ListStyle } from './types';
+import type { List, ListStyle, Task } from './types';
 
 export type ListOp = { seq: number; list: string } & (
   | { t: 'done'; item: string; on: boolean }
@@ -13,6 +13,8 @@ export type ListOp = { seq: number; list: string } & (
   | { t: 'style'; style: ListStyle; name: string }
   | { t: 'dropCat'; cat: string }
   | { t: 'dropList' }
+  /** Bugün widget'ında işaretlenen iş; list boştur */
+  | { t: 'task'; item: string; day: Day; on: boolean }
 );
 
 function one(l: List, op: ListOp): List {
@@ -29,3 +31,11 @@ function one(l: List, op: ListOp): List {
 }
 export const applyOps = (lists: List[], ops: ListOp[]): List[] =>
   ops.reduce((all, op) => (op.t === 'dropList' ? all.filter((l) => l.id !== op.list) : all.map((l) => (l.id === op.list ? one(l, op) : l))), lists);
+
+/** Bugün widget'ındaki işaretler; store.toggleTask ile aynı kayıt */
+export const applyTasks = (tasks: Task[], ops: ListOp[]): Task[] =>
+  ops.reduce((all, op) => (op.t !== 'task' ? all : all.map((t) => {
+    if (t.id !== op.item || t.done.includes(op.day) === op.on) return t;
+    if (!op.on) return { ...t, done: t.done.filter((d) => d !== op.day) };
+    return t.repeat ? { ...t, done: [...t.done, op.day] } : { ...t, day: t.day ?? op.day, done: [op.day] };
+  })), tasks);

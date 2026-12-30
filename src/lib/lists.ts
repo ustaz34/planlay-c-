@@ -31,3 +31,11 @@ export const capital = (s: string) => (s ? s[0].toLocaleUpperCase('tr-TR') + s.s
 export const STYLE_NAME: Record<ListStyle, string> = { shop: 'Alışveriş', todo: 'Yapılacaklar', track: 'Takip', plain: 'Düz liste' };
 /** Tarz değişince, adı elle verilmemiş liste yeni tarzın adını alır */
 export const restyle = (l: List, style: ListStyle): Pick<List, 'style' | 'name'> => ({ style, name: Object.values(STYLE_NAME).includes(l.name) ? STYLE_NAME[style] : l.name });
+
+/** Tarz seçilen yerlerde görünen sıra ve kısa açıklama */
+export const STYLES: [ListStyle, string][] = [
+  ['shop', 'Bölümlere ayrılır, alınanlar alta iner'],
+  ['todo', 'Bittikçe işaretlenir'],
+  ['track', 'Her gün işaretlenir, son yedi günü gösterir'],
+  ['plain', 'İşaretsiz notlar'],
+];

@@ -33,7 +33,7 @@ class PickActivity : Activity() {
   private fun choose(l: JSONObject?) {
     val s = Lists.state(this, id)
     if (l != null) s.put("cur", l.getString("id"))
-    Lists.put(this, id, s.put("view", "").put("edit", false))
+    Lists.put(this, id, s.put("view", ""))
     val m = AppWidgetManager.getInstance(this)
     m.updateAppWidget(id, Render.widget(this, m, id))
     ListWidget.arm(this)

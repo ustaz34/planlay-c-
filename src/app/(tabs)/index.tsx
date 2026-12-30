@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { hello, sentence, tips, current, type Tip } from '../../lib/assistant';
 import { clock, DAYS, dur, fromDay, MONTHS, weekday } from '../../lib/dates';
-import { basket, itemsOf } from '../../lib/plan';
+import { basket, isLate, itemsOf, tracksOf } from '../../lib/plan';
 import { useSession } from '../../live';
 import { where } from '../../lib/session';
 import { tomorrow, useStore } from '../../store';
@@ -13,7 +13,7 @@ import { Loom } from '../../ui/Kilim';
 import { Btn, buzz, IconBtn, Section, Serif, T } from '../../ui/kit';
 import { Page, Scroll } from '../../ui/Page';
 import { TaskRow } from '../../ui/TaskRow';
-import { TrackRow } from '../../ui/TrackRow';
+import { TrackToday } from '../../ui/TrackToday';
 import { useNow } from '../../ui/useNow';
 
 export default function Today() {
@@ -30,7 +30,9 @@ export default function Today() {
   const open = items.filter((i) => !i.done && i !== cur);
   const done = items.filter((i) => i.done);
   const free = basket(tasks);
-  const track = lists.filter((l) => l.style === 'track').flatMap((l) => l.items.map((i) => ({ list: l, item: i })));
+  // takip kayıtları işlerle aynı bölümde durur; ayardan kapatılabilir
+  const track = settings.trackToday ? tracksOf(lists) : [];
+  const due = track.filter((x) => !x.item.days.includes(day)), kept = track.filter((x) => x.item.days.includes(day));
 
   const run = (tip: Tip) => {
     buzz('done');
@@ -47,6 +49,7 @@ export default function Today() {
       <Scroll contentContainerStyle={styles.page}>
         <View style={styles.top}>
           <T size="s" w="m" soft style={{ flex: 1 }}>{d.getDate()} {MONTHS[d.getMonth()]}, {DAYS[weekday(day)]}</T>
+          <IconBtn name="isler" size={20} color={t.soft} label="Bütün işler" onPress={() => router.push('/isler')} />
           <IconBtn name="ayar" size={20} color={t.soft} label="Ayarlar" onPress={() => router.push('/ayarlar')} style={{ marginRight: -14 }} />
         </View>
         <Serif size={32} accessibilityRole="header" style={{ marginTop: 8 }}>{hello(min)}{settings.name ? ` ${settings.name}` : ''}. {sentence(state, day, min)}</Serif>
@@ -61,7 +64,7 @@ export default function Today() {
           </Pressable>
         ) : cur && (
           <View style={[styles.now, { borderColor: t.kind[cur.task.kind] }]}>
-            <T size="s" soft>{clock(cur.start!)} ile {clock(cur.end!)} arası, {dur(cur.end! - min)} kaldı</T>
+            <T size="s" soft>{cur.task.dur ? `${clock(cur.start!)} ile ${clock(cur.end!)} arası, ${dur(cur.end! - min)} kaldı` : `${clock(cur.start!)}, süresiz`}</T>
             <Serif size={26} style={{ marginTop: 4 }}>{cur.task.title}</Serif>
             <View style={styles.acts}>
               <Btn small text="Odağı aç" onPress={() => router.navigate({ pathname: '/odak', params: { task: cur.task.id } })} />
@@ -83,10 +86,11 @@ export default function Today() {
           ))}
         </View>}
 
-        {open.length > 0 && <Section title={cur || session ? 'Günün kalanı' : 'Bugün'} />}
-        {open.map((i) => <TaskRow key={i.task.id} timed task={i.task} day={day} done={false} late={i.end !== null && i.end <= min} />)}
+        {open.length + due.length > 0 && <Section title={cur || session ? 'Günün kalanı' : 'Bugün'} />}
+        {open.map((i) => <TaskRow key={i.task.id} timed task={i.task} day={day} done={false} late={isLate(i, min)} />)}
+        {due.map(({ list, item }) => <TrackToday key={item.id} list={list} item={item} day={day} />)}
 
-        {!items.length && !free.length && (
+        {!items.length && !free.length && !track.length && (
           <View style={styles.empty}>
             <Loom />
             <T soft>“yarın 14:30 diş hekimi 45 dk” gibi yaz, gününe yerleşsin.</T>
@@ -94,14 +98,12 @@ export default function Today() {
           </View>
         )}
 
-        {track.length > 0 && <Section title="Takip" />}
-        {track.map(({ list, item }) => <TrackRow key={item.id} list={list} item={item} day={day} />)}
-
         {free.length > 0 && <Section title="Sepet" right={<T size="s" soft>Günü belli olmayanlar</T>} />}
         {free.map((x) => <TaskRow key={x.id} timed={false} task={x} day={day} done={false} />)}
 
-        {done.length > 0 && <Section title="Bitenler" />}
+        {done.length + kept.length > 0 && <Section title="Bitenler" />}
         {done.map((i) => <TaskRow key={i.task.id} timed task={i.task} day={day} done />)}
+        {kept.map(({ list, item }) => <TrackToday key={item.id} list={list} item={item} day={day} />)}
       </Scroll>
     </Page>
   );

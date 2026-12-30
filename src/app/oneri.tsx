@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { clock, dur, today } from '../lib/dates';
+import { clock, len, today } from '../lib/dates';
 import { itemsOf, planDay } from '../lib/plan';
 import { tomorrow, useStore } from '../store';
 import { useTheme } from '../theme';
@@ -25,6 +25,7 @@ export default function Suggest() {
     ...items.filter((i) => i.start !== null && !i.done).map((i) => ({ id: i.task.id, title: i.task.title, kind: i.task.kind, start: i.start!, dur: i.task.dur, mine: false }))]
     .sort((a, b) => a.start - b.start);
   const skipped = items.filter((i) => off.includes(i.task.id));
+  const free = items.filter((i) => i.start === null && !i.done && !i.task.dur);
   const movable = left.filter((i) => !i.task.repeat);
 
   return (
@@ -39,7 +40,7 @@ export default function Suggest() {
           <View style={{ alignSelf: 'center' }}><Border width={11} height={Math.round(Math.min(96, 30 + r.dur * 0.4))} dye={t.dyeOf[r.kind]} /></View>
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <T w="m" numberOfLines={2}>{r.title}</T>
-            <T size="xs" soft>{dur(r.dur)}{r.mine ? '' : ', zaten planda'}</T>
+            <T size="xs" soft>{len(r.dur)}{r.mine ? '' : ', zaten planda'}</T>
           </View>
         </Pressable>
       ))}
@@ -50,6 +51,7 @@ export default function Suggest() {
           <T soft style={{ flex: 1, alignSelf: 'center' }}>{i.task.title}</T>
         </Pressable>
       ))}
+      {free.length > 0 && <T size="s" soft style={{ marginTop: 14 }}>{free.map((i) => i.task.title).join(', ')} süresiz, saatini sen seçersin.</T>}
       {left.length > 0 && (
         <View style={[styles.left, { borderColor: t.danger }]}>
           <T size="s">{left.map((i) => i.task.title).join(', ')} bugüne sığmıyor.</T>

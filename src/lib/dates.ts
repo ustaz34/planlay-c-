@@ -46,6 +46,8 @@ export const dur = (min: number) => {
   const m = Math.round(min % 60);
   return h && m ? `${h} sa ${m} dk` : h ? `${h} sa` : `${m} dk`;
 };
+/** İşin süresi; 0 süresizdir */
+export const len = (min: number) => (min ? dur(min) : 'Süresiz');
 export const dayName = (s: Day, ref: Day = today()) => {
   const n = diffDays(s, ref);
   if (n === 0) return 'Bugün';

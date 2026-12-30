@@ -20,5 +20,4 @@
     <ImageView android:id="@+id/w_g5" android:layout_width="24dp" android:layout_height="14dp" android:scaleType="fitCenter" />
   </LinearLayout>
   <ImageView android:id="@+id/w_eye" android:layout_width="46dp" android:layout_height="match_parent" android:minHeight="44dp" android:scaleType="center" />
-  <ImageView android:id="@+id/w_del" style="@style/W.Key" android:layout_width="46dp" android:src="@drawable/w_trash" android:tint="@color/w_red" android:visibility="gone" />
 </LinearLayout>

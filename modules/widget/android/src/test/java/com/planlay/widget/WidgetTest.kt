@@ -54,12 +54,12 @@ class WidgetTest {
 
   @Test fun `uygulamanın görmediği işlem eşlemede kaybolmaz`() {
     val lists = twin.getJSONArray("lists").toString()
-    Lists.sync(c, lists, 0)
+    Lists.sync(c, lists, agenda(), 0)
     Lists.run(c, ListWidget.op("done", "a", "item" to "1", "on" to true))
-    Lists.sync(c, lists, 0) // uygulama henüz işlemedi
+    Lists.sync(c, lists, agenda(), 0) // uygulama henüz işlemedi
     assertTrue(Lists.all(c)!![0].items()[0].getBoolean("done"))
     assertEquals(1, JSONArray(Lists.ops(c, 0)).length())
-    Lists.sync(c, lists, 1) // işledi, sonra uygulamada geri açtı
+    Lists.sync(c, lists, agenda(), 1) // işledi, sonra uygulamada geri açtı
     assertTrue(!Lists.all(c)!![0].items()[0].getBoolean("done"))
     Lists.settle(c, 1)
     assertEquals(0, JSONArray(Lists.ops(c, 0)).length())
@@ -79,12 +79,21 @@ class WidgetTest {
       list("e", "Alışveriş", "shop"),
     )).toString()
   }
+  /** Uygulamanın gönderdiği günler; src/lib/agenda.ts biçiminde */
+  private fun agenda(track: Boolean = true, at: Long = now): String {
+    fun it(id: String, name: String, start: Int?, dur: Int, kind: Int, done: Boolean = false) = JSONObject().put("i", id).put("n", name).put("s", start ?: JSONObject.NULL).put("d", dur).put("k", kind).put("x", done)
+    val kinds = JSONArray(listOf(Triple("#2B3A67", "#93A3D9", "goz"), Triple("#12785A", "#57C7A0", "saat"), Triple("#B04A72", "#EA9ABB", "boynuz")).map { (a, b, m) -> JSONObject().put("c", a).put("n", b).put("m", m) })
+    val today = JSONArray(listOf(it("t1", "Sabah notları", 540, 30, 0, true), it("t2", "Kira dekontunu yolla", 570, 0, 0), it("t3", "Diş hekimi, kontrol", 690, 45, 1), it("t4", "Bütçe toplantısı", 840, 90, 0), it("t5", "Annemi ara", null, 0, 2), it("t6", "Rapor taslağı", null, 60, 0)))
+    return JSONObject().put("track", track).put("kinds", kinds).put("days", JSONObject().put(Day.of(at), today).put(Day.of(at, -1), JSONArray(listOf(it("t7", "Kargo", null, 15, 0))))).toString()
+  }
   private val sizes = listOf("mini" to (160f to 74f), "kucuk" to (170f to 180f), "uzun" to (180f to 380f), "yatay" to (370f to 84f), "genis" to (370f to 190f), "buyuk" to (370f to 400f))
 
-  private fun show(w: Float, h: Float, id: Int = 1): View {
+  private fun show(w: Float, h: Float, id: Int = 1) = host(w, h, Render.one(c, id, w, h, now))
+  private fun today(w: Float, h: Float, at: Long = now) = host(w, h, TodayWidget.one(c, 9, w, h, at))
+  private fun host(w: Float, h: Float, r: android.widget.RemoteViews): View {
     val d = c.resources.displayMetrics.density
     val host = AppWidgetHostView(c)
-    val v = Render.one(c, id, w, h, now).apply(c, host)
+    val v = r.apply(c, host)
     host.addView(v)
     val wp = (w * d).toInt(); val hp = (h * d).toInt()
     v.layoutParams = FrameLayout.LayoutParams(wp, hp)
@@ -107,7 +116,7 @@ class WidgetTest {
   @Test fun `bütün boylar ve tarzlar iki temada çizilir`() {
     for (night in listOf(false, true)) {
       RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
-      Lists.sync(c, data(), 0)
+      Lists.sync(c, data(), agenda(), 0)
       for ((size, wh) in sizes) {
         for (l in listOf("a", "b", "c", "d", "e")) {
           open(l)
@@ -116,7 +125,6 @@ class WidgetTest {
           if (size != "mini" && size != "yatay") assertTrue("$size $l satır yok", v.findViewById<ListView>(R.id.w_rows).childCount > 0)
         }
         open("a", "view" to "lists", "ask" to "b"); save(show(wh.first, wh.second), "${if (night) "koyu" else "acik"}/$size-listeler")
-        open("c", "edit" to true); save(show(wh.first, wh.second), "${if (night) "koyu" else "acik"}/$size-duzenle")
       }
     }
   }
@@ -130,10 +138,10 @@ class WidgetTest {
     is android.view.ViewGroup -> (0 until v.childCount).flatMap { words(v.getChildAt(it)) }
     else -> emptyList()
   }
-  private fun widget(): Int {
+  private fun widget(of: Class<out android.appwidget.AppWidgetProvider> = ListWidget::class.java): Int {
     val m = AppWidgetManager.getInstance(c)
-    val id = shadowOf(m).createWidget(ListWidget::class.java, R.layout.w_wait)
-    shadowOf(m).addBoundWidget(id, android.appwidget.AppWidgetProviderInfo().apply { provider = ComponentName(c, ListWidget::class.java) })
+    val id = shadowOf(m).createWidget(of, R.layout.w_wait)
+    shadowOf(m).addBoundWidget(id, android.appwidget.AppWidgetProviderInfo().apply { provider = ComponentName(c, of) })
     return id
   }
   /** Satıra gerçekten dokunur: listedeki görünüm, kalıp niyet ve alıcı */
@@ -147,7 +155,7 @@ class WidgetTest {
   }
 
   @Test fun `satıra dokununca işaretlenir, uygulamaya haber gider`() {
-    Lists.sync(c, data(), 0)
+    Lists.sync(c, data(), agenda(), 0)
     var told = 0
     ListWidget.listener = { told++ }
     open("a")
@@ -165,7 +173,7 @@ class WidgetTest {
 
   @Test fun `Temizle, silme sorusu, tarz ve boş bölüm`() {
     assertEquals(1, widget())
-    Lists.sync(c, data(), 0)
+    Lists.sync(c, data(), agenda(), 0)
     open("a")
     var v = show(370f, 400f)
     assertTrue("2/6 alındı" in words(v))
@@ -196,7 +204,7 @@ class WidgetTest {
 
   @Test fun `artı düğmesi uygulamadaki eklemeyi açar`() {
     assertEquals(1, widget())
-    Lists.sync(c, data(), 0)
+    Lists.sync(c, data(), agenda(), 0)
     open("a")
     show(370f, 400f).findViewById<View>(R.id.w_plus).performClick()
     assertEquals("planlay://liste/a?yeni=1", shadowOf(c as android.app.Application).nextStartedActivity.dataString)
@@ -206,7 +214,7 @@ class WidgetTest {
 
   @Test fun `gece yarısı kurulur, takip günü değişir`() {
     val id = widget()
-    Lists.sync(c, data(), 0)
+    Lists.sync(c, data(), agenda(), 0)
     assertTrue(id in ListWidget.ids(c))
     c.sendBroadcast(Intent(c, ListWidget::class.java).setAction(ListWidget.MIDNIGHT))
     shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -221,7 +229,7 @@ class WidgetTest {
   @Test fun `eklerken liste sorulur, uygulama hiç açılmadıysa bekleme yazısı çıkar`() {
     val id = widget()
     assertNotNull(show(370f, 400f).findViewById<View>(R.id.w_note))
-    Lists.sync(c, data(), 0)
+    Lists.sync(c, data(), agenda(), 0)
     val a = Robolectric.buildActivity(PickActivity::class.java, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)).setup().get()
     assertEquals(Activity.RESULT_CANCELED, shadowOf(a).resultCode)
     val root = a.window.decorView
@@ -238,7 +246,7 @@ class WidgetTest {
     val id = widget()
     val items = JSONArray((1..600).map { JSONObject().put("id", "i$it").put("name", "Uzunca bir satır adı $it").put("cat", "Bölüm ${it / 4}").put("done", it % 3 == 0).put("days", JSONArray()) })
     for (style in listOf("shop", "track")) {
-      Lists.sync(c, JSONArray().put(JSONObject().put("id", "u").put("name", "Uzun").put("style", style).put("items", items)).toString(), 0)
+      Lists.sync(c, JSONArray().put(JSONObject().put("id", "u").put("name", "Uzun").put("style", style).put("items", items)).toString(), agenda(), 0)
       val o = android.os.Bundle().apply { putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, ArrayList(listOf(android.util.SizeF(370f, 400f), android.util.SizeF(640f, 200f), android.util.SizeF(500f, 420f), android.util.SizeF(700f, 300f)))) }
       AppWidgetManager.getInstance(c).updateAppWidgetOptions(id, o)
       val bytes = Render.size(Render.widget(c, AppWidgetManager.getInstance(c), id))
@@ -249,12 +257,95 @@ class WidgetTest {
     }
   }
 
+  /** Liste kutusu görünürde olan satırları tutar; satırın bütün yazıları */
+  private fun rows(v: View): List<List<String>> = v.findViewById<ListView>(R.id.w_rows).let { l -> (0 until l.childCount).map { words(l.getChildAt(it)).filter { w -> w.isNotEmpty() } } }
+  private fun described(v: View): List<String> = listOfNotNull(v.contentDescription?.toString()) + ((v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).flatMap { described(g.getChildAt(it)) } } ?: emptyList())
+
+  @Test fun `ekleme düğmesinde yalnız artı var, Düzenle yok, Temizle duruyor`() {
+    Lists.sync(c, data(), agenda(), 0)
+    for ((_, wh) in sizes) for (l in listOf("a", "b", "c", "d")) {
+      open(l, "edit" to true) // 1.1.0'dan kalan durum da bir şey açmaz
+      val v = show(wh.first, wh.second)
+      assertTrue(v.findViewById<View>(R.id.w_plus) is android.widget.ImageView)
+      assertTrue(words(v).none { it in listOf("Ekle", "Düzenle", "Bitti") })
+      if (l == "a" && wh.second >= 380f) assertTrue("Temizle" in words(v))
+    }
+  }
+
+  @Test fun `Bugün widget'ı bütün boylarda, iki temada`() {
+    Lists.sync(c, data(), agenda(), 0)
+    for (night in listOf(false, true)) {
+      RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
+      for ((size, wh) in sizes) save(today(wh.first, wh.second), "${if (night) "koyu" else "acik"}/$size-bugun")
+    }
+  }
+
+  @Test fun `Bugün'de sıradaki iş önde, geçen işaretli, takip kayıtları içeride`() {
+    Lists.sync(c, data(), agenda(), 0)
+    var v = today(370f, 900f)
+    var r = rows(v)
+    // 10:25: süresiz 09:30 işi geçti, sıradaki 11:30
+    assertEquals(listOf("Sıradaki, 45 dk", "Diş hekimi, kontrol"), r[0])
+    assertEquals(listOf("09:30", "Kira dekontunu yolla", "Süresiz, saati geçti"), r[1])
+    assertEquals(listOf("14:00", "Bütçe toplantısı", "1 sa 30 dk"), r[2])
+    assertTrue(r.any { it == listOf("Kitap oku", "Alışkanlıklar, 3 gündür") })
+    assertTrue(r.indexOfFirst { "Sabah notları" in it } > r.indexOfFirst { "Rapor taslağı" in it }) // bitenler sonda
+    assertTrue("6 iş" in described(v))
+    // 11:40: iş sürüyor
+    v = today(370f, 900f, Day.at(now, 700))
+    assertEquals("Şimdi, bitiş 12:15", rows(v)[0][0])
+    // ayar kapalıyken takip yok
+    Lists.sync(c, data(), agenda(false), 0)
+    r = rows(today(370f, 900f))
+    assertTrue(r.none { "Kitap oku" in it })
+    assertTrue("5 iş" in described(today(370f, 900f)))
+    // ertesi gün kendi işlerini gösterir, hazırlanmamış gün uygulamayı ister
+    assertEquals("Kargo", rows(today(370f, 400f, now + 86_400_000L))[0][0])
+    assertNotNull(today(370f, 400f, now + 40 * 86_400_000L).findViewById<View>(R.id.w_note))
+  }
+
+  @Test fun `Bugün'deki işaret günlüğe yazılır, takip işareti tek veridir`() {
+    val real = System.currentTimeMillis()
+    Lists.sync(c, data(), agenda(at = real), 0)
+    val v = host(370f, 900f, TodayWidget.one(c, widget(TodayWidget::class.java), 370f, 900f, Day.at(real, 625)))
+    var told = 0
+    ListWidget.listener = { told++ }
+    val i = rows(v).indexOfFirst { "Annemi ara" in it }
+    press(v, i, R.id.w_row)
+    press(v, rows(v).indexOfFirst { "Kitap oku" in it }, R.id.w_row)
+    ListWidget.listener = null
+    assertEquals(2, told)
+    val ops = JSONArray(Lists.ops(c, 0)).objects()
+    assertEquals(listOf("task", "day"), ops.map { it.getString("t") })
+    assertEquals("t5", ops[0].getString("item")); assertEquals(Day.of(real), ops[0].getString("day"))
+    assertTrue(Today.of(c, real)!!.all.first { it.id == "t5" }.done)
+    // liste widget'ı da aynı kaydı görür
+    assertTrue(Day.of(real) in Lists.all(c)!![2].items()[1].getJSONArray("days").strings())
+    // uygulama görmeden yeni hâl gelirse işaret durur, gördükten sonra uygulamanınki geçer
+    Lists.sync(c, data(), agenda(at = real), 0)
+    assertTrue(Today.of(c, real)!!.all.first { it.id == "t5" }.done)
+    Lists.sync(c, data(), agenda(at = real), 2)
+    assertTrue(!Today.of(c, real)!!.all.first { it.id == "t5" }.done)
+  }
+
+  @Test fun `Bugün'ün artısı bugüne iş açar, saati gelince yenilenir`() {
+    Lists.sync(c, data(), agenda(), 0)
+    today(370f, 190f).findViewById<View>(R.id.w_plus).performClick()
+    assertEquals("planlay://ekle?day=2026-12-30", shadowOf(c as android.app.Application).nextStartedActivity.dataString)
+    val m = shadowOf(c.getSystemService(AlarmManager::class.java))
+    TodayWidget.arm(c, now)
+    assertEquals(Day.at(now, 690), m.scheduledAlarms.single().triggerAtMs) // 11:30
+    TodayWidget.arm(c, Day.at(now, 1000))
+    assertEquals(Day.midnight(now), m.scheduledAlarms.single().triggerAtMs)
+  }
+
   /** Eski Android'de kaydırılan liste uyum katmanının servisinden gelir */
   @Test @Config(sdk = [28]) fun `Android 9'da da kurulur`() {
     val id = widget()
-    Lists.sync(c, data(), 0)
+    Lists.sync(c, data(), agenda(), 0)
     Lists.put(c, id, JSONObject().put("cur", "a"))
     assertNotNull(Render.widget(c, AppWidgetManager.getInstance(c), id).apply(c, FrameLayout(c)))
+    assertNotNull(TodayWidget.one(c, 9, 370f, 400f, now).apply(c, FrameLayout(c)))
     assertTrue(Color.alpha(c.getColor(R.color.w_bg)) == 255)
   }
 }

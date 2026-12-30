@@ -3,6 +3,7 @@
 <resources>
   <color name="w_bg">#F3EADA</color>
   <color name="w_panel">#F9F2E5</color>
+  <color name="w_sunk">#E7DBC5</color>
   <color name="w_line">#D6C7AC</color>
   <color name="w_ink">#2B1D18</color>
   <color name="w_soft">#69594E</color>

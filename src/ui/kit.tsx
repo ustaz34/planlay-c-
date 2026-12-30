@@ -94,6 +94,18 @@ export function Step({ value, onMinus, onPlus, label }: { value: string; onMinus
   );
 }
 
+/** Açık kapalı düğmesi: köşeli yuvada bir göz */
+export function Toggle({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={() => { buzz(); onPress(); }} style={styles.toggle}>
+      <View style={[styles.slot, { alignItems: on ? 'flex-end' : 'flex-start', backgroundColor: on ? t.main : t.panel, borderColor: on ? t.main : t.soft }]}>
+        <View style={{ width: 12, height: 12, marginHorizontal: 5, transform: [{ rotate: '45deg' }], backgroundColor: on ? t.onMain : t.soft }} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** Altı çizili sekmeler */
 export function Seg<V extends string>({ value, options, onPick }: { value: V; options: readonly (readonly [V, string])[]; onPick: (v: V) => void }) {
   const t = useTheme();
@@ -148,6 +160,8 @@ const styles = StyleSheet.create({
   under: { textDecorationLine: 'underline' },
   chip: { minHeight: 42, maxWidth: '100%', paddingHorizontal: 13, paddingVertical: 6, borderRadius: 4, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  toggle: { width: 56, height: 48, alignItems: 'flex-end', justifyContent: 'center' },
+  slot: { width: 48, height: 26, borderRadius: 4, borderWidth: 1, justifyContent: 'center' },
   step: { flexDirection: 'row', alignItems: 'center', marginRight: -14 },
   stepText: { minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },
   seg: { flexDirection: 'row', gap: 22, borderBottomWidth: 1 },

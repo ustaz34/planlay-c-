@@ -83,7 +83,8 @@ class FocusService : Service() {
     val left = end - s.elapsed(now)
     hold(s.running, s.total - s.elapsed(now))
     alarm(if (s.running) now + left else null)
-    if (s.running) handler.postDelayed(tick, minOf(left + 20, 10_000L))
+    // yazıdaki dakika değişince uyanır; saniyeleri bildirimin kendi sayacı gösterir, arada iş yapılmaz
+    if (s.running) handler.postDelayed(tick, untilTurn(left))
   }
 
   private fun end(s: Session, now: Long, natural: Boolean) {
@@ -131,6 +132,9 @@ class FocusService : Service() {
     const val STOP = "planlay.STOP"
     const val HIDE = "planlay.HIDE"
     const val TICK = "planlay.TICK"
+
+    /** Kalan süre bir sonraki tam dakikaya inene kadar geçecek zaman */
+    fun untilTurn(left: Long) = ((left - 1).coerceAtLeast(0) % 60_000) + 1 + 20
 
     var listener: ((String?) -> Unit)? = null
     private fun emit(s: Session?) = listener?.invoke(s?.json?.toString())

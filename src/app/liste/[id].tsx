@@ -3,18 +3,17 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { capital, catsOf, groups, readItems, restyle, STYLE_NAME } from '../../lib/lists';
-import type { ListItem, ListStyle } from '../../lib/types';
+import type { ListItem } from '../../lib/types';
 import { uid, useStore } from '../../store';
 import { PAD, useTheme } from '../../theme';
 import { Eye, Loom } from '../../ui/Kilim';
-import { Icon } from '../../ui/Icon';
-import { Btn, buzz, Field, Head, IconBtn, Section, Serif, T } from '../../ui/kit';
+import { Btn, buzz, Field, Head, IconBtn, Section, Serif, T, Title } from '../../ui/kit';
 import { Page, Scroll } from '../../ui/Page';
+import { StylePick } from '../../ui/StylePick';
 import { Toast } from '../../ui/Toast';
 import { TrackRow } from '../../ui/TrackRow';
 import { useNow } from '../../ui/useNow';
 
-const NEXT: Record<ListStyle, ListStyle> = { shop: 'todo', todo: 'track', track: 'plain', plain: 'shop' };
 const HINT = { shop: 'süt, ekmek #mutfak', todo: 'Yapılacak iş', track: 'Su iç, kitap oku', plain: 'Bir satır yaz' } as const;
 
 export default function ListPage() {
@@ -24,9 +23,11 @@ export default function ListPage() {
   const { bottom } = useSafeAreaInsets();
   const { day } = useNow();
   const list = useStore((s) => s.lists.find((l) => l.id === id));
+  const shared = useStore((s) => s.settings.trackToday);
   const { editList, removeList } = useStore();
   const [text, setText] = useState('');
   const [cat, setCat] = useState(from);
+  const [styling, setStyling] = useState(false);
   const [naming, setNaming] = useState(bolum === '1');
   /** Yazı alanı her artışta yeniden açılır ve odaklanır */
   const [focus, setFocus] = useState(yeni || bolum ? 1 : 0);
@@ -86,10 +87,19 @@ export default function ListPage() {
 
   return (
     <Page>
-      <Head title={list.name} back={back}><IconBtn name="sil" size={20} label="Listeyi sil" onPress={() => { removeList(id); back(); }} style={{ marginRight: -14 }} /></Head>
+      {/* düğmeler üst satırda, ad altında: uzun ad üç düğmenin yanında kesilmesin */}
+      <View style={styles.top}>
+        <IconBtn name="geri" label="Geri" onPress={back} style={{ marginLeft: -16 }} />
+        <View style={{ flex: 1 }} />
+        <IconBtn name="bolum" size={22} label="Bölüm ekle" onPress={() => { setStyling(false); write('', true); }} />
+        <IconBtn name="tarz" size={20} color={styling ? t.accent : undefined} label={`Tarz: ${STYLE_NAME[style]}. Değiştir`} onPress={() => setStyling(!styling)} />
+        <IconBtn name="sil" size={20} label="Listeyi sil" onPress={() => { removeList(id); back(); }} style={{ marginRight: -14 }} />
+      </View>
+      <View style={styles.name}><Title text={list.name} /></View>
+      {styling && <View style={[styles.pick, { borderColor: t.accent }]}><StylePick value={style} onPick={(to) => { if (to !== style) { buzz(); editList(id, restyle(list, to)); } setStyling(false); }} /></View>}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <Scroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 80 }}>
-          {!items.length && <View style={{ alignItems: 'flex-start', gap: 20, paddingTop: 20 }}><Loom /><T soft>{style === 'shop' ? 'Aşağıya yaz. Virgülle birden çok ürün, # ile bölüm ekleyebilirsin.' : style === 'track' ? 'Her gün takip etmek istediklerini ekle. Bugün ekranında da görünür.' : 'Aşağıya yazıp ekle.'}</T></View>}
+          {!items.length && <View style={{ alignItems: 'flex-start', gap: 20, paddingTop: 20 }}><Loom /><T soft>{style === 'shop' ? 'Aşağıya yaz. Virgülle birden çok ürün, # ile bölüm ekleyebilirsin.' : style === 'track' ? `Her gün takip etmek istediklerini ekle.${shared ? ' Bugün ekranında da görünür.' : ''}` : 'Aşağıya yazıp ekle.'}</T></View>}
           {groups(open, cats).map((g) => (
             <View key={g.cat}>
               {!!g.cat && head(g.cat)}
@@ -99,10 +109,6 @@ export default function ListPage() {
           {style === 'track' && items.length > 0 && <T size="xs" soft style={{ marginTop: 12 }}>Silmek için adına basılı tut.</T>}
           {done.length > 0 && <Section title={style === 'shop' ? 'Alınanlar' : 'Bitenler'} right={<Btn small quiet text="Temizle" onPress={() => editList(id, { cats, items: open }, `${done.length} satır silindi`)} />} />}
           {done.map(row)}
-          <View style={{ marginTop: 26 }}>
-            <Quiet icon="arti" text="Bölüm ekle" onPress={() => write('', true)} />
-            <Quiet icon="tekrar" text={`Tarz: ${STYLE_NAME[style]}`} hint={`${STYLE_NAME[NEXT[style]]} yapar`} onPress={() => editList(id, restyle(list, NEXT[style]))} />
-          </View>
         </Scroll>
         <View style={{ height: 0 }}><Toast /></View>
         <View style={{ borderTopWidth: 1, borderColor: t.line, marginHorizontal: PAD, paddingTop: 8, paddingBottom: 10 + bottom }}>
@@ -122,21 +128,14 @@ export default function ListPage() {
     </Page>
   );
 }
-function Quiet({ icon, text, hint, onPress }: { icon: 'arti' | 'tekrar'; text: string; hint?: string; onPress: () => void }) {
-  const t = useTheme();
-  return (
-    <Pressable accessibilityRole="button" accessibilityHint={hint} onPress={onPress} style={({ pressed }) => [styles.quiet, { borderColor: t.line, opacity: pressed ? 0.6 : 1 }]}>
-      <T soft style={{ flex: 1 }}>{text}</T>
-      <Icon name={icon} size={18} color={t.soft} weight={1.6} />
-    </Pressable>
-  );
-}
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, paddingVertical: 8 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   to: { flexDirection: 'row', alignItems: 'center', height: 32 },
   cat: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
-  quiet: { flexDirection: 'row', alignItems: 'center', minHeight: 50, borderBottomWidth: 1 },
+  top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, minHeight: 52 },
+  name: { paddingHorizontal: PAD, paddingBottom: 8 },
+  pick: { marginHorizontal: PAD, borderTopWidth: 3, borderBottomWidth: 1, marginBottom: 4 },
   input: { flex: 1, minWidth: 0, minHeight: 48, fontSize: 19, borderBottomWidth: 0 },
 });

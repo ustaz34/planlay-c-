@@ -13,9 +13,9 @@ class WidgetModule : Module() {
     OnCreate { ListWidget.listener = { sendEvent("onOps") } }
     OnDestroy { ListWidget.listener = null }
 
-    AsyncFunction("sync") { lists: String, seen: Double ->
-      Lists.sync(context, lists, seen.toLong())
-      ListWidget.refresh(context)
+    AsyncFunction("sync") { lists: String, agenda: String, seen: Double ->
+      Lists.sync(context, lists, agenda, seen.toLong())
+      Render.refresh(context)
     }
     Function("settle") { seq: Double -> Lists.settle(context, seq.toLong()) }
     Function("ops") { after: Double -> Lists.ops(context, after.toLong()) }

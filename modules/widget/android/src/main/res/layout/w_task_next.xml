@@ -1,0 +1,12 @@
+<!-- Şimdiki ya da sıradaki iş: türünün renginde kenar, büyük saat -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_row" style="@style/W.Row" android:paddingStart="0dp" android:minHeight="66dp" android:background="@drawable/w_next_row">
+  <ImageView android:id="@+id/w_bar" android:layout_width="5dp" android:layout_height="match_parent" android:minHeight="66dp" android:src="@drawable/w_solid" android:scaleType="fitXY" />
+  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="9dp" android:paddingTop="8dp" android:paddingBottom="9dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
+      <ImageView android:id="@+id/w_serif" style="@style/W.Serif" android:layout_marginEnd="8dp" />
+      <TextView android:id="@+id/w_sub" style="@style/W.Name" android:maxLines="1" android:textSize="13sp" android:textColor="@color/w_soft" />
+    </LinearLayout>
+    <TextView android:id="@+id/w_text" style="@style/W.Name" android:layout_width="match_parent" android:layout_weight="0" android:textSize="16sp" android:textStyle="bold" />
+  </LinearLayout>
+  <ImageView android:id="@+id/w_eye" android:layout_width="46dp" android:layout_height="match_parent" android:minHeight="44dp" android:scaleType="center" />
+</LinearLayout>

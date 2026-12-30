@@ -3,9 +3,9 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { clock, dur, type Day } from '../../lib/dates';
+import { clock, len, type Day } from '../../lib/dates';
 import { DAY, daySpan, PX } from '../../lib/grid';
-import { itemsOf } from '../../lib/plan';
+import { isLate, itemsOf } from '../../lib/plan';
 import type { Item } from '../../lib/types';
 import { useStore } from '../../store';
 import { PAD, useTheme } from '../../theme';
@@ -28,7 +28,11 @@ function Block({ item, col, cols, top0, width, min }: { item: Item; col: number;
   const h = Math.max(24, task.dur * PX - 2);
   const w = width / cols;
   const slim = cols > 2;
-  const past = min !== null && !done && task.start! + task.dur <= min;
+  // süresiz iş zaman doldurmaz: zemini boş, yalnız işareti ve adı
+  const free = !task.dur;
+  const length = len(task.dur).toLocaleLowerCase('tr-TR');
+  const most = 1440 - Math.max(task.dur, 5);
+  const past = min !== null && isLate(item, min);
 
   // basılı tutup sürükleyince 15 dakikalık adımlarla taşınır
   const pan = usePanGesture({
@@ -36,7 +40,7 @@ function Block({ item, col, cols, top0, width, min }: { item: Item; col: number;
     runOnJS: true,
     onActivate: () => { buzz('grab'); snapped.current = task.start!; setAt(task.start!); },
     onUpdate: (e) => {
-      const to = Math.max(0, Math.min(1440 - task.dur, Math.round((task.start! + e.translationY / PX) / SNAP) * SNAP));
+      const to = Math.max(0, Math.min(most, Math.round((task.start! + e.translationY / PX) / SNAP) * SNAP));
       if (to !== snapped.current) { snapped.current = to; buzz(); setAt(to); y.value = (to - task.start!) * PX; }
     },
     onDeactivate: () => {
@@ -46,23 +50,23 @@ function Block({ item, col, cols, top0, width, min }: { item: Item; col: number;
     onFinalize: () => { setAt(null); y.value = 0; },
   });
   const move = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  const nudge = (n: number) => useStore.getState().moveTask(task.id, day, { start: Math.max(0, Math.min(1440 - task.dur, task.start! + n)) }, `${task.title} taşındı`);
+  const nudge = (n: number) => useStore.getState().moveTask(task.id, day, { start: Math.max(0, Math.min(most, task.start! + n)) }, `${task.title} taşındı`);
 
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={[{ position: 'absolute', top: (task.start! - top0) * PX, left: LEFT + col * w, width: w - 3, height: h, zIndex: at === null ? 1 : 9 }, move]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${clock(at ?? task.start!)}, ${task.title}, ${dur(task.dur)}${done ? ', bitti' : ''}`}
+        <Pressable accessibilityRole="button" accessibilityLabel={`${clock(at ?? task.start!)}, ${task.title}, ${length}${done ? ', bitti' : ''}`}
           accessibilityHint="Düzenlemek için dokun, taşımak için basılı tutup sürükle"
           accessibilityActions={[{ name: 'increment', label: '15 dakika sonraya' }, { name: 'decrement', label: '15 dakika önceye' }]}
           onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === 'increment' ? SNAP : -SNAP)}
           onPress={() => router.push({ pathname: '/ekle', params: { id: task.id, day } })}
           style={[styles.block, { backgroundColor: t.bg }, at !== null && styles.lifted]}>
-          {!done && <View style={[StyleSheet.absoluteFill, { backgroundColor: kind + t.tint }]} />}
-          {done && <View style={[StyleSheet.absoluteFill, { borderWidth: 1, borderColor: t.line }]} />}
+          {!done && !free && <View style={[StyleSheet.absoluteFill, { backgroundColor: kind + t.tint }]} />}
+          {(done || free) && <View style={[StyleSheet.absoluteFill, free ? { borderTopWidth: 1, borderColor: done ? t.line : kind } : { borderWidth: 1, borderColor: t.line }]} />}
           <View style={{ width: slim ? 6 : BAND, overflow: 'hidden' }}>{slim ? <View style={{ flex: 1, backgroundColor: done ? t.line : t.dye[t.dyeOf[task.kind]].yarn }} /> : <Border width={BAND} height={h} dye={t.dyeOf[task.kind]} done={done} />}</View>
           <View style={[styles.words, { paddingLeft: slim ? 6 : 11 }, h < 48 && styles.one]}>
             <T size={h < 34 ? 's' : 'm'} w="s" soft={done} numberOfLines={h < 60 ? 1 : 2} style={[{ flexShrink: 1 }, h < 34 && { lineHeight: 18 }, done && { textDecorationLine: 'line-through' }]}>{task.title}</T>
-            {(h >= 48 || cols === 1) && <T size={h < 48 ? 'xs' : 's'} soft color={past ? t.danger : undefined} numberOfLines={1}>{clock(at ?? task.start!)}, {dur(task.dur)}{past ? ', saati geçti' : ''}</T>}
+            {(h >= 48 || cols === 1) && <T size={h < 48 ? 'xs' : 's'} soft color={past ? t.danger : undefined} numberOfLines={1}>{clock(at ?? task.start!)}, {length}{past ? ', saati geçti' : ''}</T>}
           </View>
         </Pressable>
       </Animated.View>

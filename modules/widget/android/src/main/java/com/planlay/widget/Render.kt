@@ -42,23 +42,28 @@ object Render {
   /** Sistem tek güncellemede yaklaşık 1 MB taşır; çok uzun listenin sonu uygulamaya bırakılır */
   private const val ROOM = 500_000
 
-  fun widget(c: Context, m: AppWidgetManager, id: Int): RemoteViews {
+  /** İki widget aynı listelerden okur; birindeki işaret öbüründe de görünür */
+  fun refresh(c: Context) { ListWidget.refresh(c); TodayWidget.refresh(c) }
+
+  fun widget(c: Context, m: AppWidgetManager, id: Int): RemoteViews = fit(m.getAppWidgetOptions(id)) { w, h, max -> one(c, id, w, h, max = max) }
+  /** Launcher'ın verdiği her boy için bir görünüm; sığmazsa satır sayısı iner */
+  fun fit(o: Bundle, one: (Float, Float, Int) -> RemoteViews): RemoteViews {
     var max = 160
     while (true) {
-      val v = all(c, m.getAppWidgetOptions(id), id, max)
+      val v = all(o, max, one)
       if (max <= 10 || size(v) < ROOM) return v
       max /= 2
     }
   }
   fun size(v: RemoteViews): Int { val p = Parcel.obtain(); try { v.writeToParcel(p, 0); return p.dataSize() } finally { p.recycle() } }
-  private fun all(c: Context, o: Bundle, id: Int, max: Int): RemoteViews {
+  private fun all(o: Bundle, max: Int, one: (Float, Float, Int) -> RemoteViews): RemoteViews {
     if (Build.VERSION.SDK_INT >= 31) {
       @Suppress("DEPRECATION")
       val sizes = o.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
-      if (!sizes.isNullOrEmpty()) return RemoteViews(sizes.distinct().take(4).associateWith { one(c, id, it.width, it.height, max = max) })
+      if (!sizes.isNullOrEmpty()) return RemoteViews(sizes.distinct().take(4).associateWith { one(it.width, it.height, max) })
     }
     val (tall, flat) = sides(o)
-    return RemoteViews(one(c, id, flat.first, flat.second, max = max), one(c, id, tall.first, tall.second, max = max))
+    return RemoteViews(one(flat.first, flat.second, max), one(tall.first, tall.second, max))
   }
   private fun sides(o: Bundle): Pair<Pair<Float, Float>, Pair<Float, Float>> {
     fun at(k: String, d: Int) = o.getInt(k, 0).let { if (it > 0) it else d }.toFloat()
@@ -77,8 +82,8 @@ object Render {
   fun tap(c: Context, id: Int, a: JSONObject): PendingIntent =
     PendingIntent.getBroadcast(c, 0, Intent(c, ListWidget::class.java).setAction(ListWidget.TAP).setData(Uri.parse("w:$id/${Uri.encode(a.toString())}")).putExtra("widget", id).putExtra("tap", a.toString()),
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-  fun template(c: Context, id: Int): PendingIntent =
-    PendingIntent.getBroadcast(c, id, Intent(c, ListWidget::class.java).setAction(ListWidget.TAP).setData(Uri.parse("w:$id")).putExtra("widget", id),
+  fun template(c: Context, id: Int, to: Class<*> = ListWidget::class.java): PendingIntent =
+    PendingIntent.getBroadcast(c, id, Intent(c, to).setAction(ListWidget.TAP).setData(Uri.parse("w:$id")).putExtra("widget", id),
       PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
   fun fill(a: JSONObject): Intent = Intent().putExtra("tap", a.toString())
 
@@ -117,7 +122,6 @@ private class View1(val c: Context, val id: Int, val shape: Shape, val w: Float,
   val items = cur?.items() ?: emptyList()
   val got = items.count { style.done(it, day) }
   val left = items.size - got
-  val editing = style.keeps && shape != Shape.SMALL && s.optBoolean("edit")
   val grid = style == Style.TRACK && shape == Shape.LARGE && w >= 300
   val dots = style == Style.TRACK && !grid && shape != Shape.SMALL
   /** Liste kâğıdının içindeki yazı eni */
@@ -184,12 +188,10 @@ private class View1(val c: Context, val id: Int, val shape: Shape, val w: Float,
 
     v.show(R.id.w_total, !picking && items.isNotEmpty() && shape != Shape.SMALL)
     v.setTextViewText(R.id.w_said, said)
-    val action = if (style.keeps) (if (editing) "Bitti" else "Düzenle") else "Temizle"
-    v.show(R.id.w_act, style.keeps || got > 0)
-    v.setTextViewText(R.id.w_act, action)
+    v.show(R.id.w_act, !style.keeps && got > 0)
     v.setInt(R.id.w_act, "setPaintFlags", Paint.UNDERLINE_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
-    if (style.keeps) v.tap(R.id.w_act, act("edit"))
-    else { v.tap(R.id.w_act, ListWidget.clear(cur ?: return)); v.setContentDescription(R.id.w_act, "Bitenleri temizle, $got") }
+    v.tap(R.id.w_act, ListWidget.clear(cur ?: return))
+    v.setContentDescription(R.id.w_act, "Bitenleri temizle, $got")
   }
 
   /** Büyük boyda listeler sekme olarak elinin altında */
@@ -278,8 +280,9 @@ private class View1(val c: Context, val id: Int, val shape: Shape, val w: Float,
     return rv(if (strike) R.layout.w_item_done else R.layout.w_item).apply {
       setTextViewText(R.id.w_text, name)
       if (strike) setInt(R.id.w_text, "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
-      val eye = style != Style.PLAIN && !editing
+      val eye = style != Style.PLAIN
       show(R.id.w_eye, eye)
+      if (!eye) setViewPadding(R.id.w_row, px(12f), 0, px(12f), 0)
       if (eye) {
         setImageViewResource(R.id.w_eye, if (done) R.drawable.w_eye_on else R.drawable.w_eye_off)
         setContentDescription(R.id.w_eye, "$name, " + if (done) "işaretli" else "işaretsiz")
@@ -293,8 +296,6 @@ private class View1(val c: Context, val id: Int, val shape: Shape, val w: Float,
         (if (grid) GRID else DOTS).take(6).forEachIndexed { i, v -> setImageViewResource(v, if (week[i] in days) R.drawable.w_dot_on else R.drawable.w_dot_off) }
         setContentDescription(if (grid) R.id.w_grid else R.id.w_dots, "7 günde ${week.count { d -> d in days }} kez")
       }
-      show(R.id.w_del, editing)
-      if (editing) { row(R.id.w_del, op("drop", lid, "item" to item)); setContentDescription(R.id.w_del, "$name kaydını sil") }
     }
   }
   companion object {

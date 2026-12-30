@@ -7,7 +7,7 @@ const D = '2026-12-30';
 let n = 0;
 const task = (o: Partial<Task>): Task => ({ id: `t${++n}`, title: 'İş', kind: 'is', day: D, start: null, dur: 30, repeat: null, done: [], skip: [], goal: null, remind: true, ...o });
 const goal = (o: Partial<Goal>): Goal => ({ id: `g${++n}`, title: 'Hedef', kind: 'is', scope: 'week', key: '2026-12-28', target: 3, extra: 0, parent: null, ...o });
-const settings: Settings = { name: '', focus: 25, rest: 5, longRest: 15, rounds: 4, dayStart: 540, dayEnd: 1320, brief: 510, review: 1260, lead: 5, theme: 'auto', onboarded: true };
+const settings: Settings = { name: '', focus: 25, rest: 5, longRest: 15, rounds: 4, dayStart: 540, dayEnd: 1320, brief: 510, review: 1260, lead: 5, theme: 'auto', trackToday: true, onboarded: true };
 const state = (o: Partial<State>): State => ({ tasks: [], goals: [], logs: [], lists: [], settings, ...o });
 const paint = { kind: () => '#23266B', rest: '#0E8A6A' };
 

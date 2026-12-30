@@ -1,7 +1,7 @@
 // Günün işleri, boşluklar, yerleştirme ve hedef hesabı. Durum değiştirmez; yalnız hesaplar.
 import { addDays, daysInMonth, diffDays, fromDay, monthOf, weekStart, weekday, type Day } from './dates';
 import { falls } from './repeat';
-import type { Goal, Item, Kind, Scope, Task } from './types';
+import type { Goal, Item, Kind, List, ListItem, Scope, Task } from './types';
 
 export const occurs = (t: Task, day: Day): boolean => {
   if (!t.day || day < t.day || t.skip.includes(day)) return false;
@@ -12,21 +12,44 @@ export const itemOf = (task: Task, day: Day): Item => ({
   task, day, start: task.start, end: task.start === null ? null : task.start + task.dur, done: task.done.includes(day),
 });
 
+// İş dizisi her değişiklikte yenilendiği için dizinin kendisi anahtardır; yıl kilimi 365 günü aynı dizinden okur
+type Index = { once: Map<Day, Task[]>; often: Task[]; stats: Map<Day, DayStat> };
+const seen = new WeakMap<Task[], Index>();
+function indexOf(tasks: Task[]): Index {
+  let x = seen.get(tasks);
+  if (!x) {
+    x = { once: new Map(), often: [], stats: new Map() };
+    for (const t of tasks) {
+      if (t.repeat) x.often.push(t);
+      else if (t.day) { const l = x.once.get(t.day); if (l) l.push(t); else x.once.set(t.day, [t]); }
+    }
+    seen.set(tasks, x);
+  }
+  return x;
+}
 /** Saatliler sırayla önde, saatsizler sonda */
 export const itemsOf = (tasks: Task[], day: Day): Item[] =>
-  tasks.filter((t) => occurs(t, day)).map((t) => itemOf(t, day))
+  [...(indexOf(tasks).once.get(day) ?? []), ...indexOf(tasks).often].filter((t) => occurs(t, day)).map((t) => itemOf(t, day))
     .sort((a, b) => (a.start ?? 9999) - (b.start ?? 9999) || a.task.title.localeCompare(b.task.title, 'tr'));
 
 export const basket = (tasks: Task[]) => tasks.filter((t) => t.day === null && t.done.length === 0);
 export const overdue = (tasks: Task[], now: Day) =>
   tasks.filter((t) => !t.repeat && t.day !== null && t.day < now && t.done.length === 0);
 
+/** Süresiz iş, saati gelince bu kadar dakika "şimdi" sayılır; sonra geçmiş olur */
+export const MOMENT = 30;
+/** Saatli işin güncelliğini yitirdiği dakika */
+export const until = (i: Item) => (i.start === null ? null : i.task.dur ? i.end! : i.start + MOMENT);
+export const isLate = (i: Item, min: number) => !i.done && i.start !== null && until(i)! <= min;
+/** İki iş aynı zamanı istiyor mu; süresiz iş zaman istemez */
+export const clashes = (start: number, dur: number, i: Item) => dur > 0 && i.start !== null && !i.done && i.task.dur > 0 && i.start < start + dur && i.end! > start;
+
 export type Gap = { from: number; to: number };
 /** from ile to arasında, bitmemiş saatli işlerin bıraktığı boşluklar */
 export function gaps(items: Item[], from: number, to: number): Gap[] {
   const out: Gap[] = [];
   let at = from;
-  for (const i of items.filter((x) => x.start !== null && !x.done).sort((a, b) => a.start! - b.start!)) {
+  for (const i of items.filter((x) => x.start !== null && !x.done && x.task.dur > 0).sort((a, b) => a.start! - b.start!)) {
     if (i.start! > at) out.push({ from: at, to: Math.min(i.start!, to) });
     at = Math.max(at, i.end!);
     if (at >= to) break;
@@ -41,12 +64,12 @@ export const round5 = (m: number) => Math.ceil(m / 5) * 5;
 const BREATH = 10;
 
 export type Placement = { id: string; title: string; kind: Kind; start: number; dur: number };
-/** Saatsiz işleri boşluklara yerleştirir: zihin isteyenler erkene, ev ve keyif sona. İşler arasında 10 dk nefes bırakır. */
+/** Saatsiz işleri boşluklara yerleştirir: zihin isteyenler erkene, ev ve keyif sona. İşler arasında 10 dk nefes bırakır. Süresiz işlere karışmaz. */
 export function planDay(items: Item[], from: number, to: number): { placed: Placement[]; left: Item[] } {
   const free = gaps(items, round5(from), to);
   const placed: Placement[] = [];
   const left: Item[] = [];
-  const todo = items.filter((i) => i.start === null && !i.done)
+  const todo = items.filter((i) => i.start === null && !i.done && i.task.dur > 0)
     .sort((a, b) => rank(a.task.kind) - rank(b.task.kind) || b.task.dur - a.task.dur);
   for (const i of todo) {
     const g = free.find((x) => x.to - round5(x.from) >= i.task.dur);
@@ -61,13 +84,19 @@ export function planDay(items: Item[], from: number, to: number): { placed: Plac
 export type DayStat = { total: number; done: number; ratio: number; kind: Kind | null };
 /** Ay ve yıl kiliminin hücresi: bitirme oranı ve en çok süre ayrılan tür */
 export function dayStat(tasks: Task[], day: Day): DayStat {
+  const { stats } = indexOf(tasks);
+  let s = stats.get(day);
+  if (!s) stats.set(day, (s = statOf(tasks, day)));
+  return s;
+}
+function statOf(tasks: Task[], day: Day): DayStat {
   const items = itemsOf(tasks, day);
   const by: Partial<Record<Kind, number>> = {};
   let done = 0;
   for (const i of items) {
     if (i.done) done++;
     // bitenler rengi belirler; hiçbiri bitmediyse planlananlar
-    by[i.task.kind] = (by[i.task.kind] ?? 0) + i.task.dur * (i.done ? 1000 : 1);
+    by[i.task.kind] = (by[i.task.kind] ?? 0) + (i.task.dur || 15) * (i.done ? 1000 : 1);
   }
   const kind = (Object.keys(by) as Kind[]).sort((a, b) => by[b]! - by[a]!)[0] ?? null;
   return { total: items.length, done, ratio: items.length ? done / items.length : 0, kind };
@@ -97,18 +126,20 @@ export function passed(goal: Goal, now: Day): number {
   return Math.max(0, Math.min(1, (diffDays(now, from) + 1) / (diffDays(to, from) + 1)));
 }
 
-/** Aynı anda süren işleri yan yana sütunlara ayırır */
+/** Aynı anda süren işleri yan yana sütunlara ayırır; süresiz iş çizgide kapladığı yer kadar sayılır */
+const POINT = 22;
 export function columns(items: Item[]): { item: Item; col: number; cols: number }[] {
-  const timed = items.filter((i) => i.start !== null).sort((a, b) => a.start! - b.start! || b.end! - a.end!);
+  const timed = items.filter((i) => i.start !== null).sort((a, b) => a.start! - b.start! || b.end! - a.end! || a.task.title.localeCompare(b.task.title, 'tr'));
   const out: { item: Item; col: number; cols: number }[] = [];
   let group: typeof out = [];
   let ends: number[] = [];
+  const foot = (i: Item) => (i.task.dur ? i.end! : i.start! + POINT);
   const flush = () => { group.forEach((g) => { g.cols = ends.length; }); out.push(...group); group = []; ends = []; };
   for (const item of timed) {
     if (group.length && item.start! >= Math.max(...ends)) flush();
     let col = ends.findIndex((e) => e <= item.start!);
     if (col < 0) { col = ends.length; ends.push(0); }
-    ends[col] = item.end!;
+    ends[col] = foot(item);
     group.push({ item, col, cols: 1 });
   }
   flush();
@@ -132,3 +163,7 @@ export const monthGrid = (month: string): (Day | null)[] => {
   while (cells.length % 7) cells.push(null);
   return cells;
 };
+
+export type Track = { list: List; item: ListItem };
+/** Takip listelerinin satırları */
+export const tracksOf = (lists: List[]): Track[] => lists.filter((l) => l.style === 'track').flatMap((list) => list.items.map((item) => ({ list, item })));

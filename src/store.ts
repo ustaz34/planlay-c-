@@ -14,7 +14,7 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 
 export const DEFAULTS: Settings = {
   name: '', focus: 25, rest: 5, longRest: 15, rounds: 4, dayStart: 540, dayEnd: 1320,
-  brief: 510, review: 1260, lead: 5, theme: 'auto', onboarded: false,
+  brief: 510, review: 1260, lead: 5, theme: 'auto', trackToday: true, onboarded: false,
 };
 
 export type Ended = { id: string; taskId: string; title: string; kind: Task['kind']; ms: number; at: number; full: boolean };

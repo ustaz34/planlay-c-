@@ -5,7 +5,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { logDay } from '../../lib/assistant';
 import type { Dye } from '../../lib/kinds';
-import { clock, dur, nowMin } from '../../lib/dates';
+import { clock, dur, len, nowMin } from '../../lib/dates';
 import { basket, itemsOf } from '../../lib/plan';
 import { sessionFor, segsFor } from '../../lib/reminders';
 import { MIN, plan, total, where, type Seg, type Session } from '../../lib/session';
@@ -149,7 +149,7 @@ function Setup() {
               <Pressable key={o.id} accessibilityRole="button" style={[styles.opt, { borderColor: t.line }]} onPress={() => { setPick({ ...pick, id: o.id, kind: o.kind }); setOwn(null); setChoose(false); }}>
                 <KindEye size={18} ratio={0} kind={o.kind} />
                 <T w="m" style={{ flex: 1 }} numberOfLines={1}>{o.title}</T>
-                <T size="s" soft>{dur(o.dur)}</T>
+                <T size="s" soft>{len(o.dur)}</T>
               </Pressable>
             ))}
             <T size="s" soft style={{ marginTop: 18, marginBottom: 8 }}>İş seçmezsen odak bu türe yazılır</T>

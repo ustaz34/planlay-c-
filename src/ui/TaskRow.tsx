@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { clock, dur, type Day } from '../lib/dates';
+import { clock, len, type Day } from '../lib/dates';
 import type { Task } from '../lib/types';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
@@ -21,7 +21,7 @@ export const TaskRow = memo(function TaskRow({ task, day, done, late, timed }: {
         <View style={{ flex: 1 }}>
           <T w="m" soft={done} style={done && styles.done} numberOfLines={2}>{task.title}</T>
           <View style={styles.meta}>
-            <T size="xs" soft color={late && !done ? t.danger : undefined}>{dur(task.dur)}{late && !done ? ', saati geçti' : ''}</T>
+            <T size="xs" soft color={late && !done ? t.danger : undefined}>{len(task.dur)}{late && !done ? ', saati geçti' : ''}</T>
             {task.repeat && <Icon name="tekrar" size={13} color={t.soft} />}
             {task.goal && <Icon name="hedef" size={13} color={t.soft} />}
           </View>

@@ -1,6 +1,6 @@
 // Asistan: cihazda çalışan kurallar. Durumdan cümle ve öneri çıkarır, hiçbir şeyi kendisi değiştirmez.
 import { addDays, clock, diffDays, dur, toDay, weekStart, weekday, type Day } from './dates';
-import { basket, gaps, itemsOf, keyOf, overdue, passed, planDay, progress, round5, type Placement } from './plan';
+import { basket, gaps, isLate, itemsOf, keyOf, overdue, passed, planDay, progress, round5, tracksOf, until, type Placement } from './plan';
 import type { Goal, Item, List, Log, Settings, Task } from './types';
 
 export type State = { tasks: Task[]; goals: Goal[]; logs: Log[]; lists: List[]; settings: Settings };
@@ -19,26 +19,31 @@ export const hello = (min: number) => (min < 300 ? 'İyi geceler' : min < 720 ? 
 /** Şu an süren ve sıradaki saatli iş */
 export function current(items: Item[], min: number) {
   const open = items.filter((i) => i.start !== null && !i.done);
-  return { now: open.find((i) => i.start! <= min && i.end! > min) ?? null, next: open.find((i) => i.start! > min) ?? null };
+  const on = open.filter((i) => i.start! <= min && until(i)! > min);
+  // süresi belli iş öne geçer; süresiz iş yalnız bir andır
+  return { now: on.find((i) => i.task.dur > 0) ?? on[0] ?? null, next: open.find((i) => i.start! > min) ?? null };
 }
 
 export function sentence(s: State, day: Day, min: number): string {
   const items = itemsOf(s.tasks, day);
   const open = items.filter((i) => !i.done);
   const done = items.length - open.length;
+  // takip, ayarda Bugün'e katıldıysa sayılır
+  const track = s.settings.trackToday ? tracksOf(s.lists).filter((x) => !x.item.days.includes(day)).length : 0;
   if (!items.length) {
     const n = basket(s.tasks).length;
+    if (track) return `Bugün için plan yok, takipte ${track} kayıt var.`;
     return n ? `Bugün için plan yok. Sepette ${n} iş bekliyor.` : 'Bugün için plan yok. Aklındaki ilk işi yaz.';
   }
-  if (!open.length) return `Bugünün ${items.length === 1 ? 'işi' : `${items.length} işi`} bitti. Gerisi sana kalmış.`;
+  if (!open.length) return `Bugünün ${items.length === 1 ? 'işi' : `${items.length} işi`} bitti. ${track ? `Takipte ${track} kayıt kaldı.` : 'Gerisi sana kalmış.'}`;
   const { now, next } = current(items, min);
-  const left = `${done ? `${done} iş bitti, ` : ''}${open.length} iş kaldı.`;
+  const left = `${done ? `${done} iş bitti, ` : ''}${open.length} iş${track ? ` ve ${track} takip` : ''} kaldı.`;
   if (now) return `Şimdi ${now.task.title} zamanı. ${left}`;
   if (next) {
     const wait = next.start! - min;
     return wait <= 90 ? `${dur(wait)} sonra ${next.task.title}. ${left}` : `Sıradaki iş ${clock(next.start!)}, ${next.task.title}. ${left}`;
   }
-  const late = open.find((i) => i.end !== null && i.end <= min);
+  const late = open.find((i) => isLate(i, min));
   if (late) return `${late.task.title} saati geçti. ${left}`;
   return `Bugün ${left[0].toLocaleLowerCase('tr-TR')}${left.slice(1)} Saatleri henüz belli değil.`;
 }
@@ -114,7 +119,7 @@ export function tips(s: State, day: Day, min: number): Tip[] {
   if (!now && next && hole && hole.from === min && hole.to - min >= 15 && min >= s.settings.dayStart) {
     const room = hole.to - round5(min);
     const fit = [...items.filter((i) => i.start === null && !i.done).map((i) => i.task), ...basket(s.tasks)]
-      .filter((t) => t.dur <= room && !t.repeat).sort((a, b) => b.dur - a.dur)[0];
+      .filter((t) => t.dur > 0 && t.dur <= room && !t.repeat).sort((a, b) => b.dur - a.dur)[0];
     if (fit) out.push({ id: `gap:${day}:${fit.id}`, type: 'gap', taskId: fit.id, start: round5(min), dur: fit.dur, action: 'Yerleştir',
       text: `${dur(hole.to - min)} boşluğun var, ${q(fit.title)} sığar.` });
   }

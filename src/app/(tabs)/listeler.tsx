@@ -1,20 +1,23 @@
 import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { nextOf } from '../../lib/all';
 import type { List } from '../../lib/types';
 import { useStore } from '../../store';
 import { PAD, useTheme } from '../../theme';
-import { Icon, type IconName } from '../../ui/Icon';
+import { Icon } from '../../ui/Icon';
 import { Eye, Loom } from '../../ui/Kilim';
 import { Btn, Head, IconBtn, Serif, T } from '../../ui/kit';
 import { Page, Scroll } from '../../ui/Page';
+import { STYLE_ICON } from '../../ui/StylePick';
 import { useNow } from '../../ui/useNow';
-
-export const STYLE_ICON: Record<List['style'], IconName> = { shop: 'sepet', todo: 'tamam', track: 'bugun', plain: 'liste' };
 
 export default function Lists() {
   const t = useTheme();
   const { day } = useNow();
   const lists = useStore((s) => s.lists);
+  const tasks = useStore((s) => s.tasks);
+  const left = useMemo(() => tasks.filter((x) => (x.repeat ? nextOf(x, day) : !x.done.length)).length, [tasks, day]);
   const add = () => router.push('/yeni-liste');
   const sum = (l: List) => {
     if (!l.items.length) return 'Boş';
@@ -27,6 +30,14 @@ export default function Lists() {
     <Page>
       <Head title="Listeler">{lists.length > 0 && <IconBtn name="arti" label="Yeni liste" onPress={add} style={{ marginRight: -14 }} />}</Head>
       <Scroll contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 80 }}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/isler')} style={({ pressed }) => [styles.row, { borderColor: t.ink, opacity: pressed ? 0.6 : 1 }]}>
+          <Icon name="isler" size={22} color={t.accent} weight={1.6} />
+          <View style={{ flex: 1 }}>
+            <Serif size={22}>Bütün işler</Serif>
+            <T size="s" soft>{tasks.length ? `${left} açık, ${tasks.length - left} biten iş` : 'Eklediğin işler burada toplanır'}</T>
+          </View>
+          <Icon name="ileri" size={18} color={t.soft} weight={1.6} />
+        </Pressable>
         {!lists.length && (
           <View style={styles.empty}>
             <Loom />

@@ -7,7 +7,7 @@ import type { Settings } from '../lib/types';
 import { askNotifications, liveStatus, openLiveSettings } from '../live';
 import { useStore } from '../store';
 import { PAD, useTheme } from '../theme';
-import { Btn, Field, Head, Section, Seg, Step, T } from '../ui/kit';
+import { Btn, Field, Head, Section, Seg, Step, T, Toggle } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { KindEye } from '../ui/Kilim';
 import { Page, Scroll } from '../ui/Page';
@@ -66,6 +66,7 @@ export default function SettingsPage() {
         <Section title="Gün" />
         <Line name="Gün başı">{time('dayStart', 0, s.dayEnd - 120)}</Line>
         <Line name="Gün sonu">{time('dayEnd', s.dayStart + 120, 1440)}</Line>
+        <Line name="Takip Bugün'de görünsün" about="Takip listelerindekiler Bugün ekranında ve Bugün widget'ında"><Toggle label="Takip Bugün'de görünsün" on={s.trackToday} onPress={() => set({ trackToday: !s.trackToday })} /></Line>
 
         <Section title="Odak" />
         <Line name="Odak">{num('Odak', 'focus', 5, 5, 120)}</Line>
@@ -90,6 +91,7 @@ export default function SettingsPage() {
             openLiveSettings(status === 'off');
           }} />}
         </View>
+        <T size="s" soft style={{ marginTop: 12, marginBottom: 6 }}>Kalan dakika bildirimin yazısındadır. Sürekli açık ekranda ne görüneceğine telefon karar verir; Samsung’da Ayarlar, Kilit ekranı ve AOD, Bildirim stili bölümünden Kartlar’ı seç.</T>
         <Line name="Hatırlatma" about="Planlı işten ne kadar önce"><Step label="Hatırlatma" value={s.lead ? dur(s.lead) : 'Tam vakti'} onMinus={() => set({ lead: Math.max(0, s.lead - 5) })} onPlus={() => set({ lead: Math.min(60, s.lead + 5) })} /></Line>
         <Line name="Sabah özeti">{brief('brief', 510, 'Sabah özeti')}</Line>
         <Line name="Akşam kapanışı">{brief('review', 1260, 'Akşam kapanışı')}</Line>

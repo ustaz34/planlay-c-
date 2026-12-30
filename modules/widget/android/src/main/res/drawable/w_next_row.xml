@@ -1,0 +1,2 @@
+<!-- sıradaki işin satırı: zeminden bir ton ayrı -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/w_line"><item><shape><solid android:color="@color/w_sunk" /></shape></item></ripple>

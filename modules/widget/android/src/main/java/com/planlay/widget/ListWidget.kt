@@ -12,7 +12,7 @@ import android.os.Bundle
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Ana ekran widget'ı: çizimi Render'a, veriyi Lists'e bırakır; dokunuşları karşılar. */
+/** Liste widget'ı: çizimi Render'a, veriyi Lists'e bırakır; dokunuşları karşılar. */
 class ListWidget : AppWidgetProvider() {
   override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) {
     ids.forEach { m.updateAppWidget(it, Render.widget(c, m, it)) }
@@ -39,15 +39,14 @@ class ListWidget : AppWidgetProvider() {
       Lists.run(c, a)
       if (a.getString("t") == "dropList") s.remove("ask")
       Lists.put(c, id, s)
-      refresh(c)
+      Render.refresh(c)
       listener?.invoke()
       return
     }
     when (a.getString("do")) {
-      "lists" -> s.put("view", if (s.optString("view") == "lists") "" else "lists").put("edit", false).remove("ask")
-      "open" -> s.put("cur", a.getString("list")).put("view", "").put("edit", false).remove("ask")
+      "lists" -> s.put("view", if (s.optString("view") == "lists") "" else "lists").remove("ask")
+      "open" -> s.put("cur", a.getString("list")).put("view", "").remove("ask")
       "ask" -> s.put("ask", a.optString("list"))
-      "edit" -> s.put("edit", !s.optBoolean("edit"))
       "go" -> return c.startActivity(link(c, a.getString("url")))
     }
     Lists.put(c, id, s)

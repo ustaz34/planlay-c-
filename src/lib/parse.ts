@@ -77,12 +77,13 @@ export function parse(text: string, now = new Date(), kinds?: KindDef[]): Draft 
   };
 
   // aralık: 14:00-15:30
-  let from: number | null = null;
+  let from: number | null = null, free = false;
   if ((m = take(/\s([01]?\d|2[0-3])[:.]([0-5]\d)\s?[-–]\s?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s)/))) {
     from = Number(m[1]) * 60 + Number(m[2]);
     out.dur = (Number(m[3]) * 60 + Number(m[4]) - from + 1440) % 1440;
     out.saidDur = true;
   }
+  else if (take(/\s(?:suresiz|sure yok|suresi yok)(?=\s)/)) { free = true; out.saidDur = true; }
   // süre
   else if ((m = take(new RegExp(`\\s${N}\\s*(?:saat|sa)\\s+(\\d{1,2})\\s*(?:dakika|dk)(?:lik)?(?=\\s)`)))) { out.dur = num(m[1]) * 60 + Number(m[2]); out.saidDur = true; }
   else if ((m = take(new RegExp(`\\s${N}\\s*bucuk\\s*saat(?:lik)?(?=\\s)`)))) { out.dur = num(m[1]) * 60 + 30; out.saidDur = true; }
@@ -90,7 +91,7 @@ export function parse(text: string, now = new Date(), kinds?: KindDef[]): Draft 
   else if ((m = take(/\syarim saat(?:lik)?(?=\s)/))) { out.dur = 30; out.saidDur = true; }
   else if ((m = take(new RegExp(`\\s${N}\\s*(?:dakika|dk)(?:lik)?(?=\\s)`)))) { out.dur = num(m[1]); out.saidDur = true; }
   else if ((m = take(new RegExp(`\\s${N}\\s*(?:saat|sa)(?:lik)?(?=\\s)`)))) { out.dur = num(m[1]) * 60; out.saidDur = true; }
-  out.dur = Math.max(5, Math.min(12 * 60, out.dur || 30));
+  out.dur = free ? 0 : Math.max(5, Math.min(12 * 60, out.dur || 30));
 
   // tekrar
   const every = (x: string | undefined) => Math.max(1, Math.min(MAX_EVERY, x ? num(x.trim()) || 1 : 1));

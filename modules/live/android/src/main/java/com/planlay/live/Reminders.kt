@@ -76,12 +76,18 @@ class ReminderReceiver : BroadcastReceiver() {
     val r = JSONObject(i.getStringExtra("reminder") ?: return)
     Notifs.channels(c)
     when (i.action) {
-      FIRE -> Notifs.reminder(c, r)
+      // ana ekran widget'ında işaretlenmiş iş hatırlatılmaz; uygulama kapalıyken liste henüz yenilenmemiştir
+      FIRE -> if (!ticked(c, r.getString("id"))) Notifs.reminder(c, r)
       SNOOZE -> {
         Notifs.manager(c).cancel(i.getIntExtra("cancel", 0))
         Reminders.snooze(c, r)
       }
     }
+  }
+
+  private fun ticked(c: Context, id: String): Boolean {
+    val ops = JSONArray(c.getSharedPreferences("planlay_lists", Context.MODE_PRIVATE).getString("ops", "[]"))
+    return (0 until ops.length()).map { ops.getJSONObject(it) }.lastOrNull { it.optString("t") == "task" && "${it.optString("item")}:${it.optString("day")}" == id }?.optBoolean("on") ?: false
   }
 
   companion object {

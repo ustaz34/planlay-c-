@@ -7,10 +7,7 @@
     </LinearLayout>
     <ImageView android:id="@+id/w_hero" style="@style/W.Serif" />
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
-    <LinearLayout android:id="@+id/w_plus" android:layout_width="wrap_content" android:layout_height="48dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="20dp" android:background="@drawable/w_main">
-      <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/w_add" android:tint="@color/w_on_ink" />
-      <TextView style="@style/W.Fine" android:layout_marginStart="8dp" android:text="Ekle" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/w_on_ink" />
-    </LinearLayout>
+    <ImageView android:id="@+id/w_plus" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/w_main" android:scaleType="center" android:src="@drawable/w_add" android:tint="@color/w_on_ink" android:contentDescription="Yeni satır" />
   </LinearLayout>
   <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginTop="10dp" android:layout_marginEnd="12dp" android:layout_marginBottom="6dp">
     <include layout="@layout/w_body" />
