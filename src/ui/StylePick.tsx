@@ -27,5 +27,5 @@ export function StylePick({ value, onPick }: { value: ListStyle; onPick: (s: Lis
   );
 }
 const styles = StyleSheet.create({
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, borderBottomWidth: 1 },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 9, borderBottomWidth: 1 },
 });

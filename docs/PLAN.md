@@ -4,8 +4,8 @@ Kişisel asistan gibi davranan günlük, haftalık, aylık ve yıllık planlayı
 Çıkış noktası liste widget'ıydı (alışveriş, yapılacaklar, takip, düz liste); tasarım ona bağlı değil.
 
 Durum işaretleri: `[x]` yazıldı ve denendi, `[~]` yazıldı ama gerçek telefonda denenmedi, `[ ]` yapılacak.
-Ekranlar web çıktısında, dokunma ve sürüklemeyle denendi. Bildirim ve widget modülleri Robolectric ile (Android 9 ve 16) denendi.
-İkisi de telefonda henüz denenmedi; titreşim, klavye, canlı bildirimin görünüşü ve pil tasarrufu ancak orada görülür.
+Ekranlar web çıktısında, dokunma ve sürüklemeyle denendi. Bildirim, widget ve geçiş modülleri Robolectric ile denendi.
+1.1.0 telefonda kullanıldı; 1.2.0'ın sesleri, kilit ekranı, geçiş akıcılığı ve Bugün widget'ı telefonda henüz denenmedi.
 
 ## Ana fikir: zaman dokunan bir kilimdir
 
@@ -26,7 +26,8 @@ günlerin birikmesi. Alınmayan: gri-turuncu renkleri, piksel rakamları ve kule
 
 Alt çubuk: Bugün, Plan, Odak, Listeler ve ekleme düğmesi. Rotalar `src/app/` altında (Expo Router).
 
-- [x] **Bugün:** asistanın cümlesi, şimdiki iş, öneriler, günün kalanı, sepet (tarihsiz işler), takip listelerinin bugünkü satırları.
+- [x] **Bugün:** asistanın cümlesi, şimdiki iş, öneriler, günün kalanı, sepet (tarihsiz işler). Takip listelerinin satırları işlerle aynı bölümdedir, işareti listeyle ortaktır; Ayarlar'dan kapatılır (`trackToday`).
+- [x] **Bütün işler** (`/isler`, `src/lib/all.ts`): geciken, yaklaşan, tarihsiz, tekrarlayan, biten; arama ve tür süzgeci. Listeler'in ilk satırından ve Bugün'ün üstündeki simgeden açılır.
 - [x] **Plan**, dört yakınlık. İki parmakla kısıp açınca parmağı izleyen geçişle (sütun güne, satır haftaya, ilmek ay gözüne açılır), sekme ya da dokunuşla aynı geçişle:
   - Gün: saat çizgisi, süreyle orantılı bloklar, basılı tutup sürükleyerek taşıma (15 dk adım). Boş saate dokununca o saate iş eklenir.
   - Hafta: 7 dikey şerit; güne dokununca o güne yaklaşır. Haftanın hedefleri.
@@ -37,8 +38,10 @@ Alt çubuk: Bugün, Plan, Odak, Listeler ve ekleme düğmesi. Rotalar `src/app/`
   Hazır ayarlar: 25/5 x4 (ayarlardan değişir), 50/10 x2, tek 15, işin süresi kadar. Bitişte özet.
 - [x] **Listeler:** dört tarz (alışveriş, yapılacaklar, takip, düz). "süt, ekmek #mutfak" yazınca bölüme girer; aynı ürünün bölümü hatırlanır. Takip son 7 günü gösterir.
 - [x] **Ekleme penceresi:** cümle yazılır, anlaşılan gün, saat, süre tür ve tekrar anında gösterilir ve aynı ekranda düzeltilir. Çakışan iş söylenir.
+- [x] **Süresiz iş** (`dur: 0`): saati varsa yalnız bir andır. Çakışmaz, boşluk hesabına ve "Günümü planla"ya girmez; yarım saat "şimdi" sayılır, sonra geçer; odakta alışılmış turlarla açılır. Renk hesabında 15 dakika sayılır.
 - [x] **Tekrar** (`src/lib/repeat.ts`): N günde, haftada, ayda, yılda bir; haftanın birden çok günü; ayın günü ya da "ilk pazartesi"; bitiş yok, tarihle ya da sayıyla. Cümleden okunur ("iki günde bir", "her ayın 5'i") ya da elle kurulur, düz cümleyle geri söylenir. 31 çekmeyen ayda son güne düşer.
-- [~] **Ana ekran widget'ı** (`modules/widget`, `src/widget.ts`): Listeler ile ortak veri, dört tarz, altı boy; Robolectric ile denendi.
+- [x] **Liste widget'ı** (`modules/widget`, `src/widget.ts`): Listeler ile ortak veri, dört tarz, altı boy. Ekleme düğmesi her boyda yalnız artıdır; satır silme uygulamadadır.
+- [~] **Bugün widget'ı** (`TodayWidget.kt`): sıradaki iş önde, saatli, saatsiz ve takip satırları; satıra dokununca işaretlenir. Günleri uygulama 21 gün ileriye hazırlar (`src/lib/agenda.ts`), widget tekrar hesabı yapmaz. Sıradaki iş değişince ve gece yarısı yenilenir. İşaretler aynı günlükten uygulamaya döner, işaretlenen işin hatırlatması çalmaz.
 - [x] **Ayarlar ve ilk açılış:** ad, gün başı ve sonu, pomodoro süreleri, özet saatleri, tema, bildirim izni.
 
 ## Asistan
@@ -57,6 +60,8 @@ Cihazda çalışan kurallar (`src/lib/assistant.ts`, `plan.ts`); yapay zekâ ser
 
 - [~] Ön plan servisi, duraklat, devam, geç, +5 dk, bitir.
 - [~] Android 16+ canlı bildirim: ProgressStyle, geri sayım, promoted ongoing. Eski sürümde sıradan ilerleme çubuğu.
+- [~] Sayacın üç sesi (odak, mola, bitti) `design/ses.js` ile hesaplanarak üretilir. Kanalın sesi sonradan değişmez: ses değişirse kanal kimliği de değişmeli (`odak1`, `mola1`, `bitti1`).
+- [~] Kalan süre bildirimin yazısındadır ("18 dk kaldı, mola 10:46"), dakika değişince yenilenir; kilit ekranında açıktır. Sürekli açık ekranda (AOD) ne görüneceğine telefon karar verir, belgelerde güvence yok.
 - [~] Odak/mola geçiş uyarısı, bitiş bildirimi, uygulama kapalıyken biten oturumun kaydı.
 - [~] Hatırlatmalar: "Başla", "10 dk sonra", yeniden başlatmadan sonra alarmları kurma.
 - [~] JS bağlantısı (`src/live.ts`): izin isteme, her değişiklikte hatırlatma listesini gönderme (14 gün), `planlay://bugun` ve `planlay://odak`.
@@ -73,8 +78,10 @@ Kararlar:
 Expo SDK 58, React Native 0.88, TypeScript. Kurulu: Expo Router, Reanimated, Gesture Handler, SVG, AsyncStorage, Zustand.
 Veriler yalnız telefonda durur (AsyncStorage, `src/store.ts`). Kayıt biçimi sürümlüdür; 1.0.0 kayıtlarını `src/lib/migrate.ts` taşır.
 Plan görünümleri ile geçiş sahneleri aynı ölçüleri kullanır (`src/lib/grid.ts`); biri değişirse öbürü de değişir.
+Geçişin sahnesi veridir (`src/lib/scene.ts`); Android'de tek yerel tuval çizer (`modules/scene`), web'de aynı veri görünümlerle gösterilir. 1.1.0'da her karede yüzü aşkın görünüm ayrı ayrı güncelleniyordu.
+Plan'da ikinci parmak değince kaydırma açıkça bitirilir (`plan.tsx` `two`); gerçek hareket motoruyla sınanır (`SceneTest.kt`).
 `android/` klasörü üretilir (`npx expo prebuild -p android`), repoya girmez.
-Denetim: `npm run typecheck`, `npm run lint`, `npm test`. Kotlin testleri: `android/` içinde `./gradlew :live:testDebugUnitTest` (test Java 21 ister).
+Denetim: `npm run typecheck`, `npm run lint`, `npm test`. Kotlin testleri: `android/` içinde `./gradlew :live:testDebugUnitTest :widget:testDebugUnitTest :scene:testDebugUnitTest` (test Java 21 ister).
 
 ## Logo
 

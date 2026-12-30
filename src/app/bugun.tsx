@@ -1,6 +1,8 @@
-import { Redirect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 
-/** Bildirimlerdeki planlay://bugun bağlantısı */
+/** Bildirim ve widget'taki planlay://bugun bağlantısı: açık ne varsa kapanır, ilk sekmeye dönülür. İkinci bir sekme takımı açılmaz. */
 export default function Bugun() {
-  return <Redirect href="/" />;
+  useFocusEffect(useCallback(() => { router.dismissTo('/'); }, []));
+  return null;
 }
