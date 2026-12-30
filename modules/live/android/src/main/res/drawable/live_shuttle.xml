@@ -1,6 +1,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-  <!-- mekik -->
-  <path android:fillColor="#FFF2B705" android:pathData="M0,12L7,5H17L24,12L17,19H7z" />
-  <path android:fillColor="#FF1B1D4D" android:pathData="M8,10h8v4h-8z" />
+  <!-- mekik; src/ui/Icon.tsx içindeki "odak" ile aynı biçim -->
+  <path android:fillColor="#FFF2B705" android:pathData="M0,12L6,6H18L24,12L18,18H6z" />
+  <path android:fillColor="#FF1B1D4D" android:pathData="M8,10h1.6v4h-1.6zM11.2,10h1.6v4h-1.6zM14.4,10h1.6v4h-1.6z" />
 </vector>

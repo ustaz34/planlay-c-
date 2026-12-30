@@ -3,7 +3,8 @@
 Kişisel asistan gibi davranan günlük, haftalık, aylık ve yıllık planlayıcı. Pomodoro ve canlı bildirim içerir.
 Çıkış noktası liste widget'ıydı (alışveriş, yapılacaklar, takip, düz liste); tasarım ona bağlı değil.
 
-Durum işaretleri: `[x]` yazıldı, `[ ]` yapılacak. "Yazıldı", denendi demek değildir; bkz. Bilinen sorunlar.
+Durum işaretleri: `[x]` yazıldı ve denendi, `[~]` yazıldı ama gerçek telefonda denenmedi, `[ ]` yapılacak.
+Ekranlar web çıktısında, gerçek dokunma ve sürüklemeyle denendi; telefonda henüz denenmedi.
 
 ## Ana fikir: zaman dokunan bir kilimdir
 
@@ -18,40 +19,40 @@ günlerin birikmesi. Alınmayan: gri-turuncu renkleri, piksel rakamları ve kule
 
 ## Ekranlar
 
-Alt çubuk: Bugün, Plan, Odak, Listeler ve ekleme düğmesi.
+Alt çubuk: Bugün, Plan, Odak, Listeler ve ekleme düğmesi. Rotalar `src/app/` altında (Expo Router).
 
-- [ ] **Bugün:** asistanın cümlesi, şimdiki iş, öneriler, günün kalanı, sepet (tarihsiz işler), takip listelerinin bugünkü satırları.
-- [ ] **Plan**, dört yakınlık arasında geçişli:
-  - Gün: saat çizgisi, süreyle orantılı bloklar, basılı tutup sürükleyerek taşıma.
+- [x] **Bugün:** asistanın cümlesi, şimdiki iş, öneriler, günün kalanı, sepet (tarihsiz işler), takip listelerinin bugünkü satırları.
+- [x] **Plan**, dört yakınlık arasında geçişli:
+  - Gün: saat çizgisi, süreyle orantılı bloklar, basılı tutup sürükleyerek taşıma (15 dk adım). Boş saate dokununca o saate iş eklenir.
   - Hafta: 7 dikey şerit; güne dokununca o güne yaklaşır. Haftanın hedefleri.
-  - Ay: her gün bir motif; baskın türün rengi, bitirme oranı kadar dolu. Ayın hedefleri.
+  - Ay: her gün bir göz; baskın türün rengi, bitirme oranı kadar dolu. Ayın hedefleri.
   - Yıl: 12 satır (ay) x 31 sütun (gün) kilim; gelecek günler çıplak iplik. Yılın hedefleri.
-- [ ] **Odak:** süre, kumaşı aşağı çekerek kurulur (her sıra 5 dk, titreşimli). Mekik kaydırılarak başlatılır.
-  Oturum ilerledikçe kilim sıra sıra dokunur. Hazır ayarlar: 25/5 x4, 50/10 x2, tek 15, serbest. Bitişte özet.
-- [ ] **Listeler:** widget'taki dört tarz. "süt #mutfak" yazınca kategoriye girer. Takip tarzı son 7 günü gösterir.
-- [ ] **Ekleme penceresi:** cümle yazılır, anlaşılan gün, saat, süre ve tür anında gösterilir ve düzeltilebilir.
-- [ ] **Ayarlar ve ilk açılış:** ad, gün başı ve sonu, pomodoro süreleri, özet saatleri, tema, bildirim izni.
+- [x] **Odak:** süre, kumaşı aşağı çekerek kurulur (her sıra 5 dk, titreşimli). Mekik kaydırılarak başlatılır.
+  Oturum ilerledikçe kilim sıra sıra dokunur. Hazır ayarlar: 25/5 x4 (ayarlardan değişir), 50/10 x2, tek 15, serbest. Bitişte özet.
+- [x] **Listeler:** dört tarz (alışveriş, yapılacaklar, takip, düz). "süt, ekmek #mutfak" yazınca bölüme girer; aynı ürünün bölümü hatırlanır. Takip son 7 günü gösterir.
+- [x] **Ekleme penceresi:** cümle yazılır, anlaşılan gün, saat, süre ve tür anında gösterilir ve düzeltilebilir. Çakışan iş söylenir.
+- [x] **Ayarlar ve ilk açılış:** ad, gün başı ve sonu, pomodoro süreleri, özet saatleri, tema, bildirim izni.
 
 ## Asistan
 
-Cihazda çalışan kurallar; yapay zekâ servisi ve internet gerekmez.
+Cihazda çalışan kurallar (`src/lib/assistant.ts`, `plan.ts`); yapay zekâ servisi ve internet gerekmez. Hepsi önerir, kendiliğinden bir şey değiştirmez; yaptıkları geri alınabilir.
 
 - [x] Türkçe cümleden iş çıkarma: `src/lib/parse.ts`
-- [ ] "Günümü planla": saatsiz işleri boşluklara yerleştirir, önce öneri gösterir, geri alınabilir.
-- [ ] Dünden kalanları bugüne alma önerisi.
-- [ ] Boşluğa sığan iş önerisi ("40 dk boşluğun var, Fatura sığar").
-- [ ] Fazla dolu gün uyarısı ve bir kısmını yarına kaydırma önerisi.
-- [ ] Hedefin gerisinde kalınca hatırlatma; en verimli saatler gibi haftalık gözlemler.
-- [ ] Hedef zinciri: yıl, ay ve hafta hedefleri; bağlı işler bitince hedef ilerler.
+- [x] "Günümü planla": saatsiz işleri boşluklara yerleştirir, önce öneri gösterir.
+- [x] Dünden kalanları bugüne alma önerisi.
+- [x] Boşluğa sığan iş önerisi ("40 dk boşluğun var, Fatura sığar").
+- [x] Fazla dolu gün uyarısı ve sığmayanı yarına kaydırma önerisi.
+- [x] Hedefin gerisinde kalınca hatırlatma; en verimli saatler (son 28 günde en az 5 oturum) ve haftalık karşılaştırma.
+- [x] Hedef zinciri: hafta hedefi aya, ay hedefi yıla bağlanır; bağlı işler bitince hepsi ilerler.
 
 ## Bildirimler (`modules/live`, Kotlin)
 
-- [x] Ön plan servisi, duraklat, devam, geç, +5 dk, bitir.
-- [x] Android 16+ canlı bildirim: ProgressStyle, geri sayım, promoted ongoing. Eski sürümde sıradan ilerleme çubuğu.
-- [x] Odak/mola geçiş uyarısı, bitiş bildirimi, uygulama kapalıyken biten oturumun kaydı.
-- [x] Hatırlatma altyapısı: "Başla", "10 dk sonra", yeniden başlatmadan sonra alarmları kurma.
-- [ ] JS tarafının bağlanması: izin isteme, hatırlatma listesini gönderme, `planlay://` bağlantıları.
-- [ ] Sabah özeti ve akşam kapanışı metinleri.
+- [~] Ön plan servisi, duraklat, devam, geç, +5 dk, bitir.
+- [~] Android 16+ canlı bildirim: ProgressStyle, geri sayım, promoted ongoing. Eski sürümde sıradan ilerleme çubuğu.
+- [~] Odak/mola geçiş uyarısı, bitiş bildirimi, uygulama kapalıyken biten oturumun kaydı.
+- [~] Hatırlatmalar: "Başla", "10 dk sonra", yeniden başlatmadan sonra alarmları kurma.
+- [~] JS bağlantısı (`src/live.ts`): izin isteme, her değişiklikte hatırlatma listesini gönderme (14 gün), `planlay://bugun` ve `planlay://odak`.
+- [~] Sabah özeti ve akşam kapanışı metinleri (7 gün ileriye kurulur, uygulama açıldıkça yenilenir).
 
 Kararlar:
 - Oturum durumu sayaçla değil saatten hesaplanır. Hesap `Session.kt` ve `src/lib/session.ts` içinde ikizdir; birlikte değişmeli.
@@ -61,20 +62,19 @@ Kararlar:
 
 ## Teknik
 
-Expo SDK 58, React Native 0.88, TypeScript. Kurulu: Reanimated, Gesture Handler, SVG, AsyncStorage, Zustand.
+Expo SDK 58, React Native 0.88, TypeScript. Kurulu: Expo Router, Reanimated, Gesture Handler, SVG, AsyncStorage, Zustand.
+Veriler yalnız telefonda durur (AsyncStorage, `src/store.ts`).
 `android/` klasörü üretilir (`npx expo prebuild -p android`), repoya girmez.
+Denetim: `npm run typecheck`, `npm run lint`, `npm test`.
+
+## Logo
+
+P harfi; karnında basamaklı kilim gözü, sapında mekik ucu. Rakamlarla aynı ızgara dili. `design/logo.js` bütün simgeleri üretir;
+denenen öbür üç yön de aynı dosyada durur.
 
 ## Bilinen sorunlar
 
-- İlk Android derlemesi durdu: `org.jetbrains.kotlin.jvm:2.2.0` Gradle eklentisi bulunamadı. Neden henüz araştırılmadı.
-  Kotlin kodu bu yüzden hiç derlenmedi, bildirimler denenmedi.
-- `parse.ts` ve `session.ts` yalnız tip kontrolünden geçti; testleri yok.
-
-## Sıra
-
-1. Android derlemesini düzelt, Kotlin modülünü derle.
-2. `parse`, `session` ve `dates` için testler.
-3. Veri deposu ve asistan mantığı.
-4. Tema, kilim rakamları, alt çubuk; sonra Bugün, Plan, Odak, Listeler, ekleme, ayarlar.
-5. Bildirimleri bağla, emülatörde veya telefonda dene.
-6. Simge, açılış ekranı, kurulabilir APK.
+- `org.jetbrains.kotlin.jvm:2.2.0` "bulunamadı" hatası: eklenti yerinde duruyor. Bulut derleme ortamına Maven Central 429 (çok istek) dönüyor,
+  Gradle de bunu "bulunamadı" diye gösteriyor. Google'ın resmî Central aynası kullanılınca geçiyor. Kendi bilgisayarında bu ayara gerek olmamalı.
+- Derleme JDK 17 de ister (React Native eklentisi için).
+- `docs.expo.dev` ve `api.foojay.io` bulut ortamından açılmıyor.

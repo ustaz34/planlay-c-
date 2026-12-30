@@ -1,0 +1,139 @@
+import { router } from 'expo-router';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { clock, dur, type Day } from '../../lib/dates';
+import { columns, itemsOf } from '../../lib/plan';
+import type { Item } from '../../lib/types';
+import { useStore } from '../../store';
+import { PAD, useTheme } from '../../theme';
+import { Icon } from '../Icon';
+import { Eye } from '../Kilim';
+import { Btn, buzz, T } from '../kit';
+
+const HOUR = 68;
+const PX = HOUR / 60;
+const LEFT = 50;
+const SNAP = 15;
+
+function Block({ item, col, cols, top0, width, min }: { item: Item; col: number; cols: number; top0: number; width: number; min: number | null }) {
+  const t = useTheme();
+  const { task, day, done } = item;
+  const y = useSharedValue(0);
+  const [at, setAt] = useState<number | null>(null);
+  const snapped = useRef(task.start!);
+  const kind = t.kind[task.kind];
+  const ink = t.onKind[task.kind];
+  const h = Math.max(24, task.dur * PX - 2);
+  const w = width / cols;
+
+  // basılı tutup sürükleyince 15 dakikalık adımlarla taşınır
+  const pan = usePanGesture({
+    activateAfterLongPress: 260,
+    runOnJS: true,
+    onActivate: () => { buzz('grab'); snapped.current = task.start!; setAt(task.start!); },
+    onUpdate: (e) => {
+      const to = Math.max(0, Math.min(1440 - task.dur, Math.round((task.start! + e.translationY / PX) / SNAP) * SNAP));
+      if (to !== snapped.current) { snapped.current = to; buzz(); setAt(to); y.value = (to - task.start!) * PX; }
+    },
+    onDeactivate: () => {
+      const to = snapped.current;
+      if (to !== task.start) useStore.getState().moveTask(task.id, day, { start: to }, `${task.title} ${clock(to)} saatine taşındı`);
+    },
+    onFinalize: () => { setAt(null); y.value = 0; },
+  });
+  const move = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  const nudge = (n: number) => useStore.getState().moveTask(task.id, day, { start: Math.max(0, Math.min(1440 - task.dur, task.start! + n)) }, `${task.title} taşındı`);
+
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[{ position: 'absolute', top: (task.start! - top0) * PX, left: LEFT + col * w, width: w - 3, height: h, zIndex: at === null ? 1 : 9 }, move]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${clock(at ?? task.start!)}, ${task.title}, ${dur(task.dur)}${done ? ', bitti' : ''}`}
+          accessibilityHint="Düzenlemek için dokun, taşımak için basılı tutup sürükle"
+          accessibilityActions={[{ name: 'increment', label: '15 dakika sonraya' }, { name: 'decrement', label: '15 dakika önceye' }]}
+          onAccessibilityAction={(e) => nudge(e.nativeEvent.actionName === 'increment' ? SNAP : -SNAP)}
+          onPress={() => router.push({ pathname: '/ekle', params: { id: task.id, day } })}
+          style={[styles.block, { backgroundColor: done ? t.panel : kind, borderColor: kind }, at !== null && styles.lifted, h < 34 && { paddingVertical: 0, justifyContent: 'center' }]}>
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+            {done && <Eye size={15} ratio={1} color={kind} />}
+            <T size="s" w="s" color={done ? t.soft : ink} numberOfLines={h < 52 ? 1 : 2} style={[{ flexShrink: 1 }, done && { textDecorationLine: 'line-through' }]}>{task.title}</T>
+            {h < 40 && cols === 1 && <T size="xs" color={done ? t.soft : ink}>{clock(at ?? task.start!)}</T>}
+          </View>
+          {h >= 40 && <T size="xs" color={done ? t.soft : ink} numberOfLines={1}>{clock(at ?? task.start!)}, {dur(task.dur)}{min !== null && !done && task.start! + task.dur <= min ? ', saati geçti' : ''}</T>}
+        </Pressable>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+export function DayView({ day, now, onPlan }: { day: Day; now: { day: Day; min: number }; onPlan?: () => void }) {
+  const t = useTheme();
+  const tasks = useStore((s) => s.tasks);
+  const { dayStart, dayEnd } = useStore((s) => s.settings);
+  const [width, setWidth] = useState(0);
+  const items = useMemo(() => itemsOf(tasks, day), [tasks, day]);
+  const cols = useMemo(() => columns(items), [items]);
+  const loose = items.filter((i) => i.start === null);
+  const isToday = day === now.day;
+  // gün sınırlarının dışına konmuş iş varsa çizgi ona kadar uzar
+  const first = Math.floor(Math.min(dayStart - 30, ...cols.map((c) => c.item.start!), isToday ? now.min : 1440) / 60) * 60;
+  const top0 = Math.max(0, first);
+  const end = Math.min(1440, Math.ceil(Math.max(dayEnd + 30, ...cols.map((c) => c.item.end!), isToday ? now.min + 30 : 0) / 60) * 60);
+  const hours = Array.from({ length: (end - top0) / 60 + 1 }, (_, i) => top0 / 60 + i);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const placed = useRef(false);
+
+  return (
+    <View style={{ flex: 1 }}>
+      {loose.length > 0 && (
+        <View style={styles.loose}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: PAD, alignItems: 'center' }}>
+            {onPlan && <Btn small text="Günümü planla" onPress={onPlan} />}
+            {loose.map(({ task, done }) => (
+              <Pressable key={task.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/ekle', params: { id: task.id, day } })} style={[styles.pill, { backgroundColor: t.panel }]}>
+                <Eye size={16} ratio={done ? 1 : 0} color={t.kind[task.kind]} />
+                <T size="s" w="m" soft={done} numberOfLines={1} style={{ maxWidth: 190 }}>{task.title}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: 10, paddingBottom: 90 }}>
+        <View style={{ height: (end - top0) * PX }} onLayout={(e) => {
+          setWidth(e.nativeEvent.layout.width - LEFT);
+          // açılışta şimdiki saat görünür yere gelir
+          if (!placed.current && isToday) scroll.current?.scrollTo({ y: Math.max(0, (now.min - top0 - 90) * PX), animated: false });
+          placed.current = true;
+        }}>
+          {hours.map((h, i) => (
+            <View key={h} style={{ position: 'absolute', top: i * HOUR, left: 0, right: 0 }}>
+              {i < hours.length - 1 && (
+                <Pressable accessibilityRole="button" accessibilityLabel={`${clock(h * 60)} saatine iş ekle`} style={{ position: 'absolute', left: LEFT, right: 0, height: HOUR }}
+                  onPress={(e) => router.push({ pathname: '/ekle', params: { day, start: String(h * 60 + (e.nativeEvent.locationY > HOUR / 2 ? 30 : 0)) } })} />
+              )}
+              <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', marginTop: -9 }}>
+                <T size="xs" soft style={{ width: LEFT, fontVariant: ['tabular-nums'] }}>{h === 24 ? '24:00' : clock(h * 60)}</T>
+                <View style={{ flex: 1, height: 1, backgroundColor: t.line, opacity: h * 60 < dayStart || h * 60 > dayEnd ? 0.4 : 1 }} />
+              </View>
+            </View>
+          ))}
+          {width > 0 && cols.map(({ item, col, cols: n }) => <Block key={`${item.task.id}:${item.start}`} item={item} col={col} cols={n} top0={top0} width={width} min={isToday ? now.min : day < now.day ? 1440 : null} />)}
+          {isToday && (
+            <View pointerEvents="none" style={{ position: 'absolute', zIndex: 0, top: (now.min - top0) * PX - 7, left: LEFT - 14, right: 0, flexDirection: 'row', alignItems: 'center' }}>
+              <Icon name="odak" size={14} color={t.danger} fill={t.danger} />
+              <View style={{ flex: 1, height: 2, backgroundColor: t.danger }} />
+            </View>
+          )}
+        </View>
+        {!items.length && <T soft size="s" style={{ marginTop: 16, textAlign: 'center' }}>Bu gün boş. İş eklemek için bir saate dokun.</T>}
+      </ScrollView>
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  block: { flex: 1, borderRadius: 4, borderWidth: 1.5, paddingHorizontal: 9, paddingVertical: 5, overflow: 'hidden' },
+  lifted: { elevation: 8, shadowColor: '#0B0C1F', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  loose: { height: 50 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 38, paddingHorizontal: 11, borderRadius: 4 },
+});

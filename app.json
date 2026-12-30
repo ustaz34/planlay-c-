@@ -16,11 +16,13 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.planlay.app"
+      "package": "com.planlay.app",
+      "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-font",
@@ -28,10 +30,11 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 160,
+          "imageWidth": 132,
           "backgroundColor": "#23266B"
         }
-      ]
+      ],
+      "expo-router"
     ],
     "scheme": "planlay",
     "backgroundColor": "#E7E9F2"

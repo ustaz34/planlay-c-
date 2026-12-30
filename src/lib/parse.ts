@@ -1,7 +1,7 @@
-import { addDays, today, weekday, toDay, fromDay, type Day } from './dates';
+import { addDays, today, weekday, toDay, type Day } from './dates';
 import type { Kind, Repeat } from './types';
 
-export type Draft = { title: string; kind: Kind; day: Day | null; start: number | null; dur: number; repeat: Repeat; saidDur: boolean };
+export type Draft = { title: string; kind: Kind; day: Day | null; start: number | null; dur: number; repeat: Repeat; saidDur: boolean; saidDay: boolean };
 
 /** Türkçe küçük harf: İ ve I doğru iner, uzunluk değişmez */
 export const lower = (s: string) => s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
@@ -24,8 +24,11 @@ export const guessKind = (title: string): Kind => {
 const DAY_WORDS = ['pazartesi', 'sali', 'carsamba', 'persembe', 'cuma', 'cumartesi', 'pazar'];
 const MONTH_WORDS = ['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik'];
 const NUM: Record<string, number> = { bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, onbir: 11, oniki: 12 };
-const N = '(\\d{1,3}|onbir|oniki|bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on)';
-const num = (s: string) => NUM[s] ?? Number(s);
+const TENS: Record<string, number> = { on: 10, yirmi: 20, otuz: 30, kirk: 40, elli: 50 };
+const ONES = 'bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz';
+// rakam ya da yazıyla: 45, on beş, kırk
+const N = `(\\d{1,3}|onbir|oniki|(?:on|yirmi|otuz|kirk|elli)(?: (?:${ONES}))?|${ONES})`;
+const num = (s: string) => /^\d/.test(s) ? Number(s) : NUM[s] ?? s.split(' ').reduce((a, w) => a + (TENS[w] ?? NUM[w] ?? 0), 0);
 // kesme işareti ve hâl eki: 8'de, 9'da, 14:30'da
 const EK = "(?:['’]?(?:de|da|te|ta|e|a|ye|ya))?";
 
@@ -37,7 +40,7 @@ export function parse(text: string, now = new Date()): Draft {
   let p = ` ${plain(text)} `;
   let raw = ` ${text} `;
   const t = today(now);
-  const out: Draft = { title: '', kind: 'is', day: null, start: null, dur: 30, repeat: 'none', saidDur: false };
+  const out: Draft = { title: '', kind: 'is', day: null, start: null, dur: 30, repeat: 'none', saidDur: false, saidDay: false };
   const take = (re: RegExp) => {
     const m = re.exec(p);
     if (!m) return null;
@@ -47,8 +50,15 @@ export function parse(text: string, now = new Date()): Draft {
   };
   let m: RegExpExecArray | null;
 
+  // aralık: 14:00-15:30
+  let from: number | null = null;
+  if ((m = take(/\s([01]?\d|2[0-3])[:.]([0-5]\d)\s?[-–]\s?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s)/))) {
+    from = Number(m[1]) * 60 + Number(m[2]);
+    out.dur = (Number(m[3]) * 60 + Number(m[4]) - from + 1440) % 1440;
+    out.saidDur = true;
+  }
   // süre
-  if ((m = take(new RegExp(`\\s${N}\\s*(?:saat|sa)\\s+(\\d{1,2})\\s*(?:dakika|dk)(?:lik)?(?=\\s)`)))) { out.dur = num(m[1]) * 60 + Number(m[2]); out.saidDur = true; }
+  else if ((m = take(new RegExp(`\\s${N}\\s*(?:saat|sa)\\s+(\\d{1,2})\\s*(?:dakika|dk)(?:lik)?(?=\\s)`)))) { out.dur = num(m[1]) * 60 + Number(m[2]); out.saidDur = true; }
   else if ((m = take(new RegExp(`\\s${N}\\s*bucuk\\s*saat(?:lik)?(?=\\s)`)))) { out.dur = num(m[1]) * 60 + 30; out.saidDur = true; }
   else if ((m = take(/\s(\d)[.,]5\s*saat(?:lik)?(?=\s)/))) { out.dur = Number(m[1]) * 60 + 30; out.saidDur = true; }
   else if ((m = take(/\syarim saat(?:lik)?(?=\s)/))) { out.dur = 30; out.saidDur = true; }
@@ -63,6 +73,8 @@ export function parse(text: string, now = new Date()): Draft {
     out.repeat = 'weekly';
     out.day = addDays(t, (DAY_WORDS.indexOf(m[1]) - weekday(t) + 7) % 7);
   } else if (take(/\sher hafta(?=\s)/)) out.repeat = 'weekly';
+  // "her sabah koşu": günün parçası sonraki adımda okunur
+  else if (take(/\sher(?=\s(?:sabah|oglen?|aksam|gece)\s)/)) out.repeat = 'daily';
 
   // günün parçası; saat 12'nin altındaysa öğleden sonraya taşır
   let part = null as 'sabah' | 'oglen' | 'aksam' | 'gece' | null;
@@ -81,7 +93,7 @@ export function parse(text: string, now = new Date()): Draft {
       const mk = (yy: number) => toDay(new Date(yy, MONTH_WORDS.indexOf(m![2]), Number(m![1]), 12));
       out.day = mk(y) < t ? mk(y + 1) : mk(y);
     } else if ((m = take(new RegExp(`\\s(\\d{1,2}) gun sonra(?=\\s)`)))) out.day = addDays(t, Number(m[1]));
-    else if ((m = take(new RegExp(`\\s(haftaya |gelecek hafta )?(${DAY_WORDS.join('|')})(?: gunu)?(?=\\s)`)))) {
+    else if ((m = take(new RegExp(`\\s(haftaya |gelecek hafta )?(${DAY_WORDS.join('|')})(?: gunu)?(?:y[ea])?(?=\\s)`)))) {
       const i = DAY_WORDS.indexOf(m[2]);
       // "haftaya salı" gelecek haftanın salısıdır; yalın "salı" önümüzdeki ilk salı
       out.day = m[1] ? addDays(t, 7 - weekday(t) + i) : addDays(t, (i - weekday(t) + 7) % 7 || 7);
@@ -96,7 +108,8 @@ export function parse(text: string, now = new Date()): Draft {
   else if ((m = take(new RegExp(`\\ssaat ${N}${EK}(?=\\s)`)))) { hour = num(m[1]); bare = true; }
   else if ((m = take(new RegExp(`\\s${N}['’](?:de|da|te|ta|e|a|ye|ya)(?=\\s)`)))) { hour = num(m[1]); bare = true; }
   else if (part && (m = take(/\s(\d{1,2})(?=\s)/))) { hour = Number(m[1]); bare = true; }
-  if (hour !== null && hour < 24) {
+  if (from !== null) out.start = from;
+  else if (hour !== null && hour < 24) {
     if (part === 'aksam' && hour < 12) hour += 12;
     else if (part === 'oglen' && hour < 7) hour += 12;
     else if (part === 'gece' && hour >= 8 && hour < 12) hour += 12;
@@ -105,6 +118,7 @@ export function parse(text: string, now = new Date()): Draft {
     out.start = hour * 60 + minute;
   } else if (part) out.start = { sabah: 540, oglen: 780, aksam: 1140, gece: 1320 }[part as 'sabah'];
 
+  out.saidDay = out.day !== null;
   if (out.start !== null && !out.day) out.day = out.start > now.getHours() * 60 + now.getMinutes() || out.repeat !== 'none' ? t : addDays(t, 1);
   if (out.repeat !== 'none' && !out.day) out.day = t;
   if (out.repeat === 'weekdays' && out.day) while (weekday(out.day) > 4) out.day = addDays(out.day, 1);
@@ -114,6 +128,3 @@ export function parse(text: string, now = new Date()): Draft {
   out.kind = guessKind(title);
   return out;
 }
-
-export const isSameMonth = (a: Day, b: Day) => a.slice(0, 7) === b.slice(0, 7);
-export const monthTitle = (d: Day) => fromDay(d).getMonth();
