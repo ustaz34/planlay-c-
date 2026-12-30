@@ -22,7 +22,7 @@ export const TaskRow = memo(function TaskRow({ task, day, done, late, timed }: {
           <T w="m" soft={done} style={done && styles.done} numberOfLines={2}>{task.title}</T>
           <View style={styles.meta}>
             <T size="xs" soft color={late && !done ? t.danger : undefined}>{dur(task.dur)}{late && !done ? ', saati geçti' : ''}</T>
-            {task.repeat !== 'none' && <Icon name="tekrar" size={13} color={t.soft} />}
+            {task.repeat && <Icon name="tekrar" size={13} color={t.soft} />}
             {task.goal && <Icon name="hedef" size={13} color={t.soft} />}
           </View>
         </View>

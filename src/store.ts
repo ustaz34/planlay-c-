@@ -5,6 +5,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { logDay, type State } from './lib/assistant';
 import { addDays, today, type Day } from './lib/dates';
 import type { Placement } from './lib/plan';
+import { BUILTIN, dropKind, type KindDef } from './lib/kinds';
+import { migrate, VERSION } from './lib/migrate';
 import type { Session } from './lib/session';
 import type { Goal, List, ListStyle, Log, Settings, Task } from './lib/types';
 
@@ -16,10 +18,12 @@ export const DEFAULTS: Settings = {
 };
 
 export type Ended = { id: string; taskId: string; title: string; kind: Task['kind']; ms: number; at: number; full: boolean };
-type Undo = { text: string; back: Partial<State>; at: number };
+type Back = Partial<State & { kinds: KindDef[]; session: Session | null }>;
+type Undo = { text: string; back: Back; at: number };
 
 type Store = State & {
   ready: boolean;
+  kinds: KindDef[];
   /** Yalnız canlı bildirim modülü olmayan yerde (web, iOS) burada tutulur */
   session: Session | null;
   /** Ana ekran widget'ından işlenen son değişikliğin sırası; listelerle birlikte saklanır */
@@ -39,6 +43,9 @@ type Store = State & {
   saveGoal: (g: Goal) => void;
   bumpGoal: (id: string, n: number) => void;
   removeGoal: (id: string) => void;
+  saveKind: (k: KindDef) => void;
+  /** Türdeki her şey `to` türüne geçer */
+  removeKind: (id: string, to: string) => void;
   addList: (name: string, style: ListStyle) => string;
   editList: (id: string, p: Partial<List>, undoText?: string) => void;
   removeList: (id: string) => void;
@@ -52,17 +59,17 @@ type Store = State & {
 
 export const useStore = create<Store>()(persist((set, get) => {
   /** Geri alınabilir değişiklik: dokunulan bölümlerin önceki hâli saklanır */
-  const undoable = (text: string | undefined, next: Partial<State>) => {
+  const undoable = (text: string | undefined, next: Back) => {
     if (!text) return set(next);
     const s = get();
-    const back = Object.fromEntries(Object.keys(next).map((k) => [k, s[k as keyof State]])) as Partial<State>;
+    const back = Object.fromEntries(Object.keys(next).map((k) => [k, s[k as keyof Back]])) as Back;
     set({ ...next, undo: { text, back, at: Date.now() } });
   };
   const mapTask = (id: string, f: (t: Task) => Task) => get().tasks.map((t) => (t.id === id ? f(t) : t));
 
   return {
     tasks: [], goals: [], logs: [], lists: [], settings: DEFAULTS,
-    ready: false, session: null, widgetSeq: 0, hidden: [], undo: null, ended: null,
+    ready: false, kinds: BUILTIN, session: null, widgetSeq: 0, hidden: [], undo: null, ended: null,
 
     addTask: (t) => {
       const id = uid();
@@ -74,21 +81,21 @@ export const useStore = create<Store>()(persist((set, get) => {
     moveTask: (id, day, p, text) => {
       const t = get().tasks.find((x) => x.id === id);
       if (!t) return;
-      if (t.repeat === 'none') return undoable(text, { tasks: mapTask(id, (x) => ({ ...x, ...p })) });
-      const one: Task = { ...t, id: uid(), repeat: 'none', day, skip: [], done: [], ...p };
+      if (!t.repeat) return undoable(text, { tasks: mapTask(id, (x) => ({ ...x, ...p })) });
+      const one: Task = { ...t, id: uid(), repeat: null, day, skip: [], done: [], ...p };
       undoable(text, { tasks: [...mapTask(id, (x) => ({ ...x, skip: [...x.skip, day] })), one] });
     },
     removeTask: (id, day) => {
       const t = get().tasks.find((x) => x.id === id);
       if (!t) return;
-      if (day && t.repeat !== 'none') return undoable(`${t.title} bu gün için silindi`, { tasks: mapTask(id, (x) => ({ ...x, skip: [...x.skip, day] })) });
+      if (day && t.repeat) return undoable(`${t.title} bu gün için silindi`, { tasks: mapTask(id, (x) => ({ ...x, skip: [...x.skip, day] })) });
       undoable(`${t.title} silindi`, { tasks: get().tasks.filter((x) => x.id !== id) });
     },
     toggleTask: (id, day) => set({
       tasks: mapTask(id, (t) => {
         if (t.done.includes(day)) return { ...t, done: t.done.filter((d) => d !== day) };
         // sepetteki iş bitince o güne yazılır; ay ve yıl kiliminde görünsün
-        return t.repeat === 'none' ? { ...t, day: t.day ?? day, done: [day] } : { ...t, done: [...t.done, day] };
+        return !t.repeat ? { ...t, day: t.day ?? day, done: [day] } : { ...t, done: [...t.done, day] };
       }),
     }),
     carry: (ids, to, text) => undoable(text, {
@@ -99,9 +106,9 @@ export const useStore = create<Store>()(persist((set, get) => {
       for (const p of list) {
         const t = tasks.find((x) => x.id === p.id);
         if (!t) continue;
-        if (t.repeat === 'none') tasks = tasks.map((x) => (x.id === p.id ? { ...x, day, start: p.start } : x));
+        if (!t.repeat) tasks = tasks.map((x) => (x.id === p.id ? { ...x, day, start: p.start } : x));
         else tasks = [...tasks.map((x) => (x.id === p.id ? { ...x, skip: [...x.skip, day] } : x)),
-          { ...t, id: uid(), repeat: 'none' as const, day, start: p.start, skip: [], done: [] }];
+          { ...t, id: uid(), repeat: null, day, start: p.start, skip: [], done: [] }];
       }
       undoable(list.length === 1 ? `${list[0].title} yerleşti` : `${list.length} iş yerleşti`, { tasks });
     },
@@ -113,6 +120,13 @@ export const useStore = create<Store>()(persist((set, get) => {
       goals: get().goals.filter((g) => g.id !== id).map((g) => (g.parent === id ? { ...g, parent: null } : g)),
       tasks: get().tasks.map((t) => (t.goal === id ? { ...t, goal: null } : t)),
     }),
+
+    saveKind: (k) => set({ kinds: get().kinds.some((x) => x.id === k.id) ? get().kinds.map((x) => (x.id === k.id ? k : x)) : [...get().kinds, k] }),
+    removeKind: (id, to) => {
+      const s = get();
+      const k = s.kinds.find((x) => x.id === id);
+      if (k && id !== to && s.kinds.some((x) => x.id === to)) undoable(`${k.name} silindi`, dropKind(s, id, to));
+    },
 
     addList: (name, style) => {
       const id = uid();
@@ -140,9 +154,10 @@ export const useStore = create<Store>()(persist((set, get) => {
   };
 }, {
   name: 'planlay',
-  version: 1,
+  version: VERSION,
+  migrate: (saved, from) => migrate(saved, from) as Store,
   storage: createJSONStorage(() => AsyncStorage),
-  partialize: (s) => ({ tasks: s.tasks, goals: s.goals, logs: s.logs, lists: s.lists, settings: s.settings, session: s.session, widgetSeq: s.widgetSeq, hidden: s.hidden }),
+  partialize: (s) => ({ kinds: s.kinds, tasks: s.tasks, goals: s.goals, logs: s.logs, lists: s.lists, settings: s.settings, session: s.session, widgetSeq: s.widgetSeq, hidden: s.hidden }),
   // sonradan eklenen ayarlar eski kayıtta eksik kalmasın
   merge: (saved, now) => {
     const p = (saved ?? {}) as Partial<Store>;

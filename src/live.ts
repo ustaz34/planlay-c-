@@ -47,7 +47,7 @@ export function command(name: 'pause' | 'resume' | 'skip' | 'extend' | 'stop') {
 const send = () => {
   const s = useStore.getState();
   if (!Live || !s.ready) return;
-  const open = s.tasks.filter((t) => t.repeat !== 'none' || !t.done.length).map((t) => t.id);
+  const open = s.tasks.filter((t) => t.repeat || !t.done.length).map((t) => t.id);
   Live.syncReminders(JSON.stringify(reminders(s, PAINT)), open).catch((e) => console.warn('hatırlatmalar gönderilemedi', e));
 };
 

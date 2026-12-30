@@ -5,18 +5,18 @@ import type { Goal, Log, Settings, Task } from '../types';
 
 const D = '2026-12-30';
 let n = 0;
-const task = (o: Partial<Task>): Task => ({ id: `t${++n}`, title: 'İş', kind: 'is', day: D, start: null, dur: 30, repeat: 'none', done: [], skip: [], goal: null, remind: true, ...o });
+const task = (o: Partial<Task>): Task => ({ id: `t${++n}`, title: 'İş', kind: 'is', day: D, start: null, dur: 30, repeat: null, done: [], skip: [], goal: null, remind: true, ...o });
 const goal = (o: Partial<Goal>): Goal => ({ id: `g${++n}`, title: 'Hedef', kind: 'is', scope: 'week', key: '2026-12-28', target: 3, extra: 0, parent: null, ...o });
 const settings: Settings = { name: '', focus: 25, rest: 5, longRest: 15, rounds: 4, dayStart: 540, dayEnd: 1320, brief: 510, review: 1260, lead: 5, theme: 'auto', onboarded: true };
 const state = (o: Partial<State>): State => ({ tasks: [], goals: [], logs: [], lists: [], settings, ...o });
 const paint = { kind: () => '#23266B', rest: '#0E8A6A' };
 
 test('tekrarlar', () => {
-  expect(occurs(task({ repeat: 'daily' }), '2027-02-01')).toBe(true);
-  expect(occurs(task({ repeat: 'daily' }), '2026-12-29')).toBe(false);
-  expect(occurs(task({ repeat: 'weekdays' }), '2027-01-02')).toBe(false);
-  expect(occurs(task({ repeat: 'weekly' }), '2027-01-06')).toBe(true);
-  expect(occurs(task({ repeat: 'daily', skip: ['2027-01-01'] }), '2027-01-01')).toBe(false);
+  expect(occurs(task({ repeat: { unit: 'day', every: 1 } }), '2027-02-01')).toBe(true);
+  expect(occurs(task({ repeat: { unit: 'day', every: 1 } }), '2026-12-29')).toBe(false);
+  expect(occurs(task({ repeat: { unit: 'week', every: 1, days: [0, 1, 2, 3, 4] } }), '2027-01-02')).toBe(false);
+  expect(occurs(task({ repeat: { unit: 'week', every: 1 } }), '2027-01-06')).toBe(true);
+  expect(occurs(task({ repeat: { unit: 'day', every: 1 }, skip: ['2027-01-01'] }), '2027-01-01')).toBe(false);
 });
 test('sıra, sepet, geciken', () => {
   const ts = [task({ title: 'B' }), task({ title: 'C', start: 600 }), task({ title: 'A', start: 540 }), task({ title: 'S', day: null }), task({ title: 'E', day: '2026-12-29' })];
@@ -110,7 +110,7 @@ describe('hatırlatmalar', () => {
   });
   test('özetler yedi gün kurulur, liste sınırı aşmaz', () => {
     expect(reminders(state({}), paint, now).filter((r) => r.type === 'brief')).toHaveLength(13);
-    const many = Array.from({ length: 30 }, () => task({ start: 720, repeat: 'daily' }));
+    const many = Array.from({ length: 30 }, () => task({ start: 720, repeat: { unit: 'day', every: 1 } }));
     expect(reminders(state({ tasks: many }), paint, now)).toHaveLength(180);
   });
   test('iş süresi turlara bölünür', () => {

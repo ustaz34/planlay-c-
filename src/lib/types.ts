@@ -1,7 +1,10 @@
 import type { Day } from './dates';
+import type { Rule } from './repeat';
+export type { Session } from './session';
 
-export type Kind = 'is' | 'ogren' | 'beden' | 'ev' | 'keyif';
-export type Repeat = 'none' | 'daily' | 'weekdays' | 'weekly';
+/** Tür kimliği; tanımı src/lib/kinds.ts içinde */
+export type Kind = string;
+export type Repeat = Rule | null;
 export type Scope = 'week' | 'month' | 'year';
 
 export type Task = {

@@ -1,13 +1,11 @@
 // Günün işleri, boşluklar, yerleştirme ve hedef hesabı. Durum değiştirmez; yalnız hesaplar.
 import { addDays, daysInMonth, diffDays, fromDay, monthOf, weekStart, weekday, type Day } from './dates';
+import { falls } from './repeat';
 import type { Goal, Item, Kind, Scope, Task } from './types';
 
 export const occurs = (t: Task, day: Day): boolean => {
   if (!t.day || day < t.day || t.skip.includes(day)) return false;
-  if (t.repeat === 'none') return t.day === day;
-  if (t.repeat === 'daily') return true;
-  if (t.repeat === 'weekdays') return weekday(day) < 5;
-  return weekday(day) === weekday(t.day);
+  return t.repeat ? falls(t.repeat, t.day, day) : t.day === day;
 };
 
 export const itemOf = (task: Task, day: Day): Item => ({
@@ -21,7 +19,7 @@ export const itemsOf = (tasks: Task[], day: Day): Item[] =>
 
 export const basket = (tasks: Task[]) => tasks.filter((t) => t.day === null && t.done.length === 0);
 export const overdue = (tasks: Task[], now: Day) =>
-  tasks.filter((t) => t.repeat === 'none' && t.day !== null && t.day < now && t.done.length === 0);
+  tasks.filter((t) => !t.repeat && t.day !== null && t.day < now && t.done.length === 0);
 
 export type Gap = { from: number; to: number };
 /** from ile to arasında, bitmemiş saatli işlerin bıraktığı boşluklar */
@@ -37,7 +35,8 @@ export function gaps(items: Item[], from: number, to: number): Gap[] {
   return out.filter((g) => g.to > g.from);
 }
 
-const ORDER: Record<Kind, number> = { is: 0, ogren: 1, beden: 2, ev: 3, keyif: 4 };
+const LATE = ['ev', 'alisveris', 'sosyal', 'keyif'];
+const rank = (k: Kind) => (k === 'is' ? 0 : k === 'ogren' ? 1 : 2 + LATE.indexOf(k) + 1);
 export const round5 = (m: number) => Math.ceil(m / 5) * 5;
 const BREATH = 10;
 
@@ -48,7 +47,7 @@ export function planDay(items: Item[], from: number, to: number): { placed: Plac
   const placed: Placement[] = [];
   const left: Item[] = [];
   const todo = items.filter((i) => i.start === null && !i.done)
-    .sort((a, b) => ORDER[a.task.kind] - ORDER[b.task.kind] || b.task.dur - a.task.dur);
+    .sort((a, b) => rank(a.task.kind) - rank(b.task.kind) || b.task.dur - a.task.dur);
   for (const i of todo) {
     const g = free.find((x) => x.to - round5(x.from) >= i.task.dur);
     if (!g) { left.push(i); continue; }

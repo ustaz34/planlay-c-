@@ -25,7 +25,7 @@ export default function Suggest() {
     ...items.filter((i) => i.start !== null && !i.done).map((i) => ({ id: i.task.id, title: i.task.title, kind: i.task.kind, start: i.start!, dur: i.task.dur, mine: false }))]
     .sort((a, b) => a.start - b.start);
   const skipped = items.filter((i) => off.includes(i.task.id));
-  const movable = left.filter((i) => i.task.repeat === 'none');
+  const movable = left.filter((i) => !i.task.repeat);
 
   return (
     <Sheet title="Gün önerisi" footer={<>

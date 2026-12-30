@@ -46,7 +46,7 @@ export function sentence(s: State, day: Day, min: number): string {
 /** Bugüne sığmayan saatsiz işler: önce keyfe bağlı ve kısa olanlar yarına kayar */
 export function spill(items: Item[], min: number, s: Settings): string[] {
   const { left } = planDay(items, Math.max(min, s.dayStart), s.dayEnd);
-  return left.filter((i) => i.task.repeat === 'none').map((i) => i.task.id);
+  return left.filter((i) => !i.task.repeat).map((i) => i.task.id);
 }
 
 const HOURS = 2;
@@ -114,7 +114,7 @@ export function tips(s: State, day: Day, min: number): Tip[] {
   if (!now && next && hole && hole.from === min && hole.to - min >= 15 && min >= s.settings.dayStart) {
     const room = hole.to - round5(min);
     const fit = [...items.filter((i) => i.start === null && !i.done).map((i) => i.task), ...basket(s.tasks)]
-      .filter((t) => t.dur <= room && t.repeat === 'none').sort((a, b) => b.dur - a.dur)[0];
+      .filter((t) => t.dur <= room && !t.repeat).sort((a, b) => b.dur - a.dur)[0];
     if (fit) out.push({ id: `gap:${day}:${fit.id}`, type: 'gap', taskId: fit.id, start: round5(min), dur: fit.dur, action: 'Yerleştir',
       text: `${dur(hole.to - min)} boşluğun var, ${q(fit.title)} sığar.` });
   }
