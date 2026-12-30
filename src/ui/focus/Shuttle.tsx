@@ -34,21 +34,21 @@ export function Shuttle({ onStart }: { onStart: () => void }) {
   const thread = useAnimatedStyle(() => ({ width: x.value + THUMB / 2 }));
   const hint = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [0, max * 0.5], [1, 0], 'clamp') }));
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.track, { backgroundColor: t.sunk }]}
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[styles.track, { borderColor: t.ink }]}
       accessible accessibilityRole="button" accessibilityLabel="Odağı başlat" onAccessibilityTap={fire}
       // dokunup bırakan görsün: mekik biraz oynar, kaydırılması gerektiği anlaşılır
       onTouchEnd={() => { if (x.get() === 0) x.set(withSequence(withTiming(26, { duration: 130 }), withSpring(0))); }}>
       <Animated.View style={[styles.thread, { backgroundColor: t.kind.beden }, thread]} />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.hint, hint]}><T w="m" soft>Mekiği kaydır, başla</T></Animated.View>
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.thumb, { backgroundColor: t.main }, thumb]}><Icon name="odak" size={40} color={t.onMain} weight={1.5} /></Animated.View>
+        <Animated.View style={[styles.thumb, { backgroundColor: t.main }, thumb]}><Icon name="odak" size={40} color={t.onMain} weight={1.3} /></Animated.View>
       </GestureDetector>
     </View>
   );
 }
 const styles = StyleSheet.create({
-  track: { height: H, borderRadius: 6, justifyContent: 'center', overflow: 'hidden' },
-  thread: { position: 'absolute', left: 4, height: 5 },
+  track: { height: H, borderRadius: H / 2, borderWidth: 1, justifyContent: 'center', overflow: 'hidden' },
+  thread: { position: 'absolute', left: 6, height: 3 },
   hint: { alignItems: 'center', justifyContent: 'center', paddingLeft: THUMB },
-  thumb: { position: 'absolute', left: 4, width: THUMB, height: H - 8, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
+  thumb: { position: 'absolute', left: 4, width: THUMB, height: H - 10, borderRadius: H / 2, alignItems: 'center', justifyContent: 'center' },
 });

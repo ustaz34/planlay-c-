@@ -1,121 +1,88 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useId, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import Svg, { G, Path } from 'react-native-svg';
-import { COLS, eyeLine, eyePath, eyeRows, GLYPHS, rowPath, stitch, weave } from '../lib/kilim';
-import { useTheme } from '../theme';
+import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
+import type { Kind } from '../lib/types';
+import { border, eyeCore, eyeLine, eyePath, eyeRows, runner, threads, type Layer, type Role } from '../lib/motif';
+import { useTheme, type Theme } from '../theme';
 
-/** Rakamın bir satırı; değişince mekik gibi sağdan soldan girer */
-const Row = memo(function Row({ row, y, cell, color, still }: { row: string; y: number; cell: number; color: string; still: boolean }) {
-  const w = row.length * cell;
-  const x = useSharedValue(0);
-  const last = useRef(row);
-  useEffect(() => {
-    if (last.current === row) return;
-    last.current = row;
-    if (still) return;
-    x.value = y % 2 ? -w : w;
-    x.value = withDelay(y * 22, withTiming(0, { duration: 210, easing: Easing.out(Easing.cubic) }));
-  }, [row, y, w, still, x]);
-  const move = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
-  return (
-    // satırlar arasında kıl payı çizgi kalmasın diye bir piksel bindirilir
-    <Animated.View style={[{ position: 'absolute', top: y * cell, left: 0, width: w, height: cell + 0.6 }, move]}>
-      <Svg width={w} height={cell + 0.6} viewBox={`0 0 ${row.length} 1`} preserveAspectRatio="none">
-        <Path d={rowPath(row)} fill={color} />
-      </Svg>
-    </Animated.View>
-  );
+const paint = (t: Theme, kind: Kind): Record<Role, string> => ({
+  field: t.yarn[kind], cross: kind === 'is' || kind === 'ogren' ? t.yarn.beden : t.yarn.is, accent: kind === 'keyif' ? t.yarn.beden : t.yarn.keyif, light: t.yarn.light,
 });
+const Layers = ({ list, c }: { list: Layer[]; c: Record<Role, string> }) => <>{list.map((l, i) => <Path key={i} d={l.d} fill={c[l.role]} />)}</>;
 
-export function Digits({ text, cell, color, label }: { text: string; cell: number; color: string; label: string }) {
-  const still = useReducedMotion();
-  return (
-    <View accessible accessibilityRole="timer" accessibilityLabel={label} style={{ flexDirection: 'row', gap: cell }}>
-      {[...text].map((c, i) => {
-        const g = GLYPHS[c];
-        return (
-          <View key={`${text.length}:${i}`} style={{ width: g[0].length * cell, height: 7 * cell, overflow: 'hidden' }}>
-            {g.map((row, y) => <Row key={y} row={row} y={y} cell={cell} color={color} still={still} />)}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-export type Band = { rows: number; color: string };
-/**
- * Dokuma. bands alttan değil üstten sayılır; done dokunmuş sıra sayısıdır (kesirli olabilir),
- * kalanı soluk iplik olarak görünür.
- */
-export const Cloth = memo(function Cloth({ width, bands, done }: { width: number; bands: Band[]; done: number }) {
+/** Dikey bordür: sayfa kenarında ve plan bloklarında */
+export const Border = memo(function Border({ width, height, kind, done }: { width: number; height: number; kind: Kind; done?: boolean }) {
   const t = useTheme();
-  const cell = width / COLS;
+  const list = useMemo(() => border(height, width / 8), [height, width]);
+  const c = paint(t, kind);
+  return <Svg width={width} height={height}><Layers list={list} c={done ? { field: t.line, cross: t.line, accent: t.line, light: t.bg } : c} /></Svg>;
+});
+
+const FRINGE = 12;
+const GAP = 4;
+export type Band = { rows: number; kind: Kind };
+/**
+ * Saçaklı yolluk. done dokunmuş sıra sayısıdır (kesirli olabilir); mekik sırayı gidip gelerek dokur,
+ * kalanı çıplak iplik olarak görünür. rowH bir sıranın boyu.
+ */
+export const Runner = memo(function Runner({ width, rowH, bands, done }: { width: number; rowH: number; bands: Band[]; done: number }) {
+  const t = useTheme();
+  const id = useId();
   const rows = bands.reduce((n, b) => n + b.rows, 0);
-  const full = Math.floor(done);
-  const part = Math.round((done - full) * COLS);
-  const tones = [null, t.dark ? '#E7E9F2' : '#F7F8FC', '#F2B705', t.dark ? '#0B0C1F' : '#1B1D4D'];
-
-  const drawn = useMemo(() => {
-    const out: { key: string; d: string; fill: string }[] = [];
-    let y0 = 0;
-    bands.forEach((b, i) => {
-      const to = Math.min(y0 + b.rows, full);
-      if (to > y0) weave(y0, to, stitch).forEach((d, tone) => out.push({ key: `${i}:${tone}`, d, fill: tones[tone] ?? b.color }));
-      y0 += b.rows;
-    });
-    return out;
-    // tones temaya bağlıdır
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bands, full, t.dark]);
-
-  // mekik sırayı gidip gelerek dokur
-  const now = useMemo(() => {
-    if (full >= rows || part === 0) return [];
-    let y0 = 0;
-    const band = bands.find((b) => (y0 += b.rows) > full)!;
-    const back = full % 2 === 1;
-    return [...weave(full, full + 1, (x, y) => ((back ? COLS - 1 - x : x) < part ? stitch(x, y) : null))]
-      .map(([tone, d]) => ({ key: `n${tone}`, d, fill: tones[tone] ?? band.color }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bands, full, part, rows, t.dark]);
-
-  const bare = useMemo(() => {
-    let p = '';
-    for (let x = 0; x < COLS; x++) p += `M${x + 0.5} 0v${rows}`;
-    return p;
-  }, [rows]);
-
-  const h = rows * cell;
+  const h = rows * rowH;
+  const full = Math.max(0, Math.min(rows, Math.floor(done)));
+  const part = full < rows ? done - full : 0;
+  const cloth = useMemo(() => {
+    const list = runner(width, h);
+    const by = new Map<Kind, number[][]>();
+    let y = 0;
+    for (const b of bands) {
+      by.set(b.kind, [...(by.get(b.kind) ?? []), [y * rowH, b.rows * rowH]]);
+      y += b.rows;
+    }
+    let weft = '';
+    for (let k = 1; k < h; k += 2) weft += `M0 ${k}h${width}`;
+    return (
+      <Svg width={width} height={h}>
+        <Defs>{[...by].map(([k, r]) => <ClipPath key={k} id={`${id}${k}`}><Path d={r.map(([a, n]) => `M0 ${a}h${width}v${n + 0.4}h${-width}z`).join('')} /></ClipPath>)}</Defs>
+        {[...by.keys()].map((k) => <G key={k} clipPath={`url(#${id}${k})`}><Layers list={list} c={paint(t, k)} /></G>)}
+        <Path d={weft} stroke="#120805" strokeOpacity={0.11} strokeWidth={0.6} />
+      </Svg>
+    );
+  }, [width, h, rowH, bands, t, id]);
+  const fringe = <Svg width={width} height={FRINGE}><Path d={threads(width, FRINGE, GAP)} stroke={t.yarn.warp} strokeWidth={1.4} /></Svg>;
+  const back = full % 2 === 1;
+  const w = width * part;
   return (
-    <Svg width={width} height={h} viewBox={`0 0 ${COLS} ${rows}`}>
-      <Path d={bare} stroke={t.line} strokeWidth={0.12} />
-      <G>{drawn.map((p) => <Path key={p.key} d={p.d} fill={p.fill} />)}</G>
-      <G>{now.map((p) => <Path key={p.key} d={p.d} fill={p.fill} />)}</G>
-    </Svg>
-  );
-});
-
-/** Basamaklı göz: onay kutusu, ay hücresi ve hedef ilerlemesi */
-export const Eye = memo(function Eye({ size, ratio, color, line }: { size: number; ratio: number; color: string; line?: string }) {
-  const n = eyeRows(ratio);
-  return (
-    <Svg width={size} height={size} viewBox="-.4 -.4 7.8 7.8">
-      {n > 0 && <Path d={eyePath(n)} fill={color} />}
-      <Path d={eyeLine} fill="none" stroke={n === 7 ? color : line ?? color} strokeWidth={0.55} />
-      {n === 7 && <Path d="M3 3h1v1h-1z" fill={color === '#F2B705' ? '#23266B' : '#F2B705'} />}
-    </Svg>
-  );
-});
-
-/** Bölüm ayırıcı: ince su yolu */
-export function Teeth({ color, height = 4 }: { color: string; height?: number }) {
-  const d = useMemo(() => Array.from({ length: 80 }, (_, i) => `M${i * 2} 0h1v1h-1z`).join(''), []);
-  return (
-    <View style={[styles.teeth, { height }]} pointerEvents="none">
-      <Svg width={160 * height} height={height} viewBox="0 0 160 1"><Path d={d} fill={color} /></Svg>
+    <View pointerEvents="none" style={{ width }}>
+      {fringe}
+      <View style={{ width, height: h }}>
+        <Svg width={width} height={h} style={StyleSheet.absoluteFill}><Path d={threads(width, h, GAP)} stroke={t.yarn.warp} strokeWidth={0.7} /></Svg>
+        <View style={[styles.cut, { width, height: full * rowH }]}>{cloth}</View>
+        {part > 0 && <View style={[styles.cut, { top: full * rowH, left: back ? width - w : 0, width: w, height: rowH }]}><View style={{ marginTop: -full * rowH, marginLeft: back ? w - width : 0 }}>{cloth}</View></View>}
+      </View>
+      {fringe}
     </View>
   );
-}
-const styles = StyleSheet.create({ teeth: { overflow: 'hidden' } });
+});
+export const RUNNER_EXTRA = FRINGE * 2;
+
+/** Basamaklı göz: onay kutusu, ay hücresi, tur ve hedef ilerlemesi */
+export const Eye = memo(function Eye({ size, ratio, color, line }: { size: number; ratio: number; color: string; line?: string }) {
+  const t = useTheme();
+  const n = eyeRows(ratio);
+  const all = ratio >= 1;
+  const s = (1.25 * 8.8) / size;
+  return (
+    <Svg width={size} height={size} viewBox="-.4 -.4 8.8 8.8">
+      {n > 0 && <Path d={eyePath(n)} fill={color} />}
+      <Path d={eyeLine} fill="none" stroke={all ? color : line ?? color} strokeWidth={s} />
+      {(all || n === 0) && <Path d={eyeCore} fill={all ? t.bg : line ?? color} opacity={all ? 1 : 0.4} />}
+    </Svg>
+  );
+});
+
+/** Boş ekranların küçük yolluğu: dokunmaya yeni başlanmış */
+const START: Band[] = [{ rows: 8, kind: 'beden' }];
+export const Loom = ({ done = 2.6 }: { done?: number }) => <Runner width={104} rowH={15} bands={START} done={done} />;
+const styles = StyleSheet.create({ cut: { position: 'absolute', overflow: 'hidden' } });

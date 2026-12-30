@@ -46,13 +46,13 @@ export function YearView({ day, now, onMonth }: { day: Day; now: Day; onMonth: (
   }, [tasks, year, now]);
   const cell = (w - NAME) / 31;
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View style={{ paddingTop: 14 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && months.map((m, i) => (
         <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${MONTHS[i]} ayını aç`} onPress={() => onMonth(`${year}-${two(i + 1)}-01`)} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
           <T size="xs" w={now.slice(0, 7) === `${year}-${two(i + 1)}` ? 'b' : 'm'} soft={now.slice(0, 7) !== `${year}-${two(i + 1)}`} style={{ width: NAME }}>{MONTHS[i].slice(0, 3)}</T>
           <Svg width={cell * 31} height={ROW} viewBox="0 0 31 1" preserveAspectRatio="none">
             <Path d={m.none} fill={t.sunk} />
-            <Path d={m.thread} stroke={t.line} strokeWidth={0.12} />
+            <Path d={m.thread} stroke={t.yarn.warp} strokeWidth={0.12} />
             {KINDS.map((k) => m.faint[k] && <Path key={`f${k}`} d={m.faint[k]} fill={t.kind[k]} opacity={0.28} />)}
             {KINDS.map((k) => m.full[k] && <Path key={k} d={m.full[k]} fill={t.kind[k]} />)}
           </Svg>

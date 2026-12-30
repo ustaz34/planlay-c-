@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'r
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAD, useTheme } from '../theme';
-import { IconBtn, T } from './kit';
+import { IconBtn, Serif } from './kit';
+import { SheetEdge, useEdge } from './Page';
 
 export const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -12,16 +13,18 @@ export const close = () => (router.canGoBack() ? router.back() : router.replace(
 export function Sheet({ title, right, footer, children }: { title: string; right?: ReactNode; footer?: ReactNode; children: ReactNode }) {
   const t = useTheme();
   const { top, bottom } = useSafeAreaInsets();
+  const edge = useEdge();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      <Pressable accessibilityLabel="Kapat" style={[styles.fill, { backgroundColor: '#0B0C1F99' }]} onPress={close} />
-      <Animated.View entering={FadeInDown.duration(200)} accessibilityViewIsModal style={[styles.box, { backgroundColor: t.bg, marginTop: top + 24 }]}>
+      <Pressable accessibilityLabel="Kapat" style={[styles.fill, { backgroundColor: t.dark ? '#0A0706B3' : '#2B1D1880' }]} onPress={close} />
+      <Animated.View entering={FadeInDown.duration(240)} accessibilityViewIsModal style={[styles.box, { backgroundColor: t.bg, marginTop: top + 24, paddingLeft: edge }]}>
+        <SheetEdge />
         <View style={styles.head}>
-          <T size="l" w="b" style={{ flex: 1 }} accessibilityRole="header">{title}</T>
+          <Serif size={27} numberOfLines={1} style={{ flex: 1 }} accessibilityRole="header">{title}</Serif>
           {right}
-          <IconBtn name="kapat" size={20} label="Kapat" onPress={close} style={{ marginRight: -10 }} />
+          <IconBtn name="kapat" size={18} label="Kapat" onPress={close} style={{ marginRight: -14 }} />
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: footer ? 16 : 16 + bottom }}>{children}</ScrollView>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: footer ? 20 : 20 + bottom }}>{children}</ScrollView>
         {footer && <View style={[styles.foot, { borderColor: t.line, paddingBottom: 12 + bottom }]}>{footer}</View>}
       </Animated.View>
     </KeyboardAvoidingView>
@@ -29,7 +32,7 @@ export function Sheet({ title, right, footer, children }: { title: string; right
 }
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
-  box: { borderTopLeftRadius: 10, borderTopRightRadius: 10, flexShrink: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: PAD, paddingRight: PAD, minHeight: 60 },
-  foot: { flexDirection: 'row', gap: 10, paddingHorizontal: PAD, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  box: { flexShrink: 1, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, minHeight: 68 },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: PAD, paddingTop: 12, borderTopWidth: 1 },
 });

@@ -1,19 +1,17 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { today } from '../lib/dates';
 import { keyOf, span } from '../lib/plan';
 import type { Goal, Scope } from '../lib/types';
 import { uid, useStore } from '../store';
-import { FONT, useTheme } from '../theme';
-import { Btn, buzz, Chip, KindPick, Step, T } from '../ui/kit';
+import { Btn, buzz, Chip, Field, KindPick, Step, T } from '../ui/kit';
 import { close, Sheet } from '../ui/Sheet';
 
 const TITLE: Record<Scope, string> = { week: 'Hafta hedefi', month: 'Ay hedefi', year: 'Yıl hedefi' };
 const UP: Record<Scope, Scope | null> = { week: 'month', month: 'year', year: null };
 
 export default function GoalEdit() {
-  const t = useTheme();
   const p = useLocalSearchParams<{ id?: string; scope?: Scope; day?: string }>();
   const { goals, saveGoal, removeGoal } = useStore();
   const [old] = useState(() => goals.find((g) => g.id === p.id));
@@ -34,11 +32,10 @@ export default function GoalEdit() {
   const step = g.target >= 50 ? 10 : g.target >= 20 ? 5 : 1;
   return (
     <Sheet title={TITLE[g.scope]} footer={<>
-      {old && <Btn danger text="Sil" onPress={() => { removeGoal(g.id); close(); }} style={{ flex: 1 }} />}
+      {old && <Btn danger text="Sil" onPress={() => { removeGoal(g.id); close(); }} wide />}
       <Btn text={old ? 'Kaydet' : 'Ekle'} onPress={save} disabled={!g.title.trim()} style={{ flex: 2 }} />
     </>}>
-      <TextInput autoFocus={!old} value={g.title} onChangeText={(title) => setG({ ...g, title })} onSubmitEditing={save} placeholder="Koşu, kitap, rapor…" placeholderTextColor={t.soft} accessibilityLabel="Hedefin adı"
-        style={[styles.input, { color: t.ink, backgroundColor: t.panel }]} />
+      <Field autoFocus={!old} value={g.title} onChangeText={(title) => setG({ ...g, title })} onSubmitEditing={save} placeholder="Koşu, kitap, rapor…" accessibilityLabel="Hedefin adı" />
       <View style={styles.line}><T style={{ flex: 1 }}>Kaç kez</T>
         <Step label="Hedef" value={String(g.target)} onMinus={() => setG({ ...g, target: Math.max(1, g.target - step) })} onPlus={() => setG({ ...g, target: g.target + step })} /></View>
       {old && <View style={styles.line}><View style={{ flex: 1 }}><T>Elle eklenen</T><T size="xs" soft>Bağlı işlerin dışında saydıkların</T></View>
@@ -56,7 +53,6 @@ export default function GoalEdit() {
   );
 }
 const styles = StyleSheet.create({
-  input: { minHeight: 56, borderRadius: 4, paddingHorizontal: 14, fontFamily: FONT.m, fontSize: 19 },
   line: { flexDirection: 'row', alignItems: 'center', minHeight: 60, marginTop: 8 },
-  label: { marginTop: 14, marginBottom: 8 },
+  label: { marginTop: 18, marginBottom: 8 },
 });

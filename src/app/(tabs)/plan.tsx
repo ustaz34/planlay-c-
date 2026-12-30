@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion, ZoomIn } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { addDays, addMonths, dayName, DAYS, fromDay, MONTHS, weekday, weekNo, weekOf, type Day } from '../../lib/dates';
 import { itemsOf, planDay } from '../../lib/plan';
 import type { Scope } from '../../lib/types';
@@ -12,7 +12,8 @@ import { Goals } from '../../ui/plan/Goals';
 import { MonthView } from '../../ui/plan/MonthView';
 import { WeekView } from '../../ui/plan/WeekView';
 import { YearView } from '../../ui/plan/YearView';
-import { Btn, IconBtn, Page, Seg, T } from '../../ui/kit';
+import { Btn, IconBtn, Seg, T, Title } from '../../ui/kit';
+import { Page, Scroll } from '../../ui/Page';
 import { useNow } from '../../ui/useNow';
 
 type Zoom = 'day' | Scope;
@@ -41,13 +42,10 @@ export default function Plan() {
   const [zoom, setZoom] = useState<Zoom>('day');
   // null bugünü izler; gece yarısı geçince ekran da geçer
   const [picked, setPicked] = useState<Day | null>(null);
-  const [inward, setInward] = useState(true);
   const day = picked ?? now.day;
   const tasks = useStore((s) => s.tasks);
   const settings = useStore((s) => s.settings);
   const go = (z: Zoom, d: Day = day) => {
-    const order = ZOOMS.map(([k]) => k);
-    setInward(order.indexOf(z) < order.indexOf(zoom));
     setZoom(z);
     setPicked(d === now.day ? null : d);
   };
@@ -59,28 +57,28 @@ export default function Plan() {
     <Page>
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
-          <T size="xl" w="b" numberOfLines={1} accessibilityRole="header">{title}</T>
+          <Title text={title} />
           <T size="s" soft>{sub}</T>
         </View>
         {away && <Btn small quiet text="Bugün" onPress={() => go(zoom, now.day)} />}
         <IconBtn name="geri" label="Önceki" onPress={() => go(zoom, shift(zoom, day, -1))} />
-        <IconBtn name="ileri" label="Sonraki" onPress={() => go(zoom, shift(zoom, day, 1))} style={{ marginLeft: -6, marginRight: -10 }} />
+        <IconBtn name="ileri" label="Sonraki" onPress={() => go(zoom, shift(zoom, day, 1))} style={{ marginLeft: -6, marginRight: -16 }} />
       </View>
       <View style={{ paddingHorizontal: PAD, paddingBottom: 12 }}><Seg value={zoom} options={ZOOMS} onPick={(z) => go(z)} /></View>
       <Animated.View key={`${zoom}:${zoom === 'day' ? day : title}`} style={{ flex: 1 }}
-        entering={(inward ? ZoomIn : FadeIn).duration(170).reduceMotion(ReduceMotion.System)}>
+        entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}>
         {zoom === 'day' ? (
           <DayView day={day} now={now} onPlan={canPlan ? () => router.push({ pathname: '/oneri', params: { day } }) : undefined} />
         ) : (
-          <ScrollView contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 90 }}>
+          <Scroll contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 80 }}>
             {zoom === 'week' && <WeekView day={day} now={now} onDay={(d) => go('day', d)} />}
             {zoom === 'month' && <MonthView day={day} now={now.day} onDay={(d) => go('day', d)} />}
             {zoom === 'year' && <YearView day={day} now={now.day} onMonth={(d) => go('month', d)} />}
             <Goals scope={zoom} day={day} />
-          </ScrollView>
+          </Scroll>
         )}
       </Animated.View>
     </Page>
   );
 }
-const styles = StyleSheet.create({ head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, minHeight: 72 } });
+const styles = StyleSheet.create({ head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, minHeight: 78 } });

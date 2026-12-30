@@ -25,7 +25,7 @@ function Bar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
           const e = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
           if (!on && !e.defaultPrevented) navigateToTab(r.key);
         }}>
-        <Icon name={icon} size={24} color={on ? t.ink : t.soft} fill={on && icon === 'bugun' ? t.kind.beden : undefined} weight={on ? 2.3 : 1.8} />
+        <Icon name={icon} size={24} color={on ? t.ink : t.soft} fill={on && icon === 'bugun' ? t.kind.beden : undefined} weight={on ? 2.1 : 1.6} />
         <T size="xs" w={on ? 's' : 'm'} soft={!on}>{name}</T>
         {r.name === 'odak' && busy && !on && <View style={[styles.dot, { backgroundColor: t.kind.beden }]} />}
       </Pressable>
@@ -34,10 +34,10 @@ function Bar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   return (
     <View>
       <View style={{ height: 0 }}><Toast /></View>
-      <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: t.panel, borderColor: t.line, paddingBottom: insets.bottom }]}>
+      <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: t.bg, borderColor: t.line, paddingBottom: insets.bottom }]}>
         {tab(0)}{tab(1)}
         <Pressable accessibilityRole="button" accessibilityLabel="Yeni iş ekle" onPress={() => router.push('/ekle')} style={({ pressed }) => [styles.add, { backgroundColor: t.main, opacity: pressed ? 0.75 : 1 }]}>
-          <Icon name="arti" size={24} color={t.onMain} weight={2.4} />
+          <Icon name="arti" size={22} color={t.onMain} weight={1.9} />
         </Pressable>
         {tab(2)}{tab(3)}
       </View>
@@ -57,8 +57,8 @@ export default function TabsLayout() {
   );
 }
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth },
+  bar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1 },
   tab: { flex: 1, height: 64, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  add: { width: 52, height: 46, borderRadius: 6, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4 },
+  add: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4 },
   dot: { position: 'absolute', top: 12, right: '30%', width: 7, height: 7, borderRadius: 1 },
 });

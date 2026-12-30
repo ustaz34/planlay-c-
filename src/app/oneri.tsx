@@ -5,8 +5,8 @@ import { clock, dur, today } from '../lib/dates';
 import { itemsOf, planDay } from '../lib/plan';
 import { tomorrow, useStore } from '../store';
 import { useTheme } from '../theme';
-import { Eye } from '../ui/Kilim';
-import { Btn, buzz, T } from '../ui/kit';
+import { Border, Eye } from '../ui/Kilim';
+import { Btn, buzz, Serif, T } from '../ui/kit';
 import { close, Sheet } from '../ui/Sheet';
 import { useNow } from '../ui/useNow';
 
@@ -29,14 +29,14 @@ export default function Suggest() {
 
   return (
     <Sheet title="Gün önerisi" footer={<>
-      <Btn quiet text="Vazgeç" onPress={close} style={{ flex: 1 }} />
+      <Btn quiet text="Vazgeç" onPress={close} wide />
       <Btn text="Yerleştir" disabled={!placed.length} style={{ flex: 2 }} onPress={() => { buzz('done'); place(placed, day); close(); }} />
     </>}>
       <T soft size="s" style={{ marginBottom: 8 }}>İstemediğin işe dokun, dışarıda kalsın. Yerleştirdikten sonra geri alabilirsin.</T>
       {rows.map((r) => (
-        <Pressable key={r.id} disabled={!r.mine} accessibilityRole="button" onPress={() => setOff([...off, r.id])} style={[styles.row, { opacity: r.mine ? 1 : 0.55 }]}>
-          <T size="s" w="s" style={styles.time}>{clock(r.start)}</T>
-          <View style={[styles.bar, { backgroundColor: t.kind[r.kind], minHeight: Math.min(96, 26 + r.dur * 0.4) }]} />
+        <Pressable key={r.id} disabled={!r.mine} accessibilityRole="button" onPress={() => setOff([...off, r.id])} style={[styles.row, { opacity: r.mine ? 1 : 0.6 }]}>
+          <Serif size={18} style={styles.time}>{clock(r.start)}</Serif>
+          <View style={{ alignSelf: 'center' }}><Border width={11} height={Math.round(Math.min(96, 30 + r.dur * 0.4))} kind={r.kind} /></View>
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <T w="m" numberOfLines={2}>{r.title}</T>
             <T size="xs" soft>{dur(r.dur)}{r.mine ? '' : ', zaten planda'}</T>
@@ -46,12 +46,12 @@ export default function Suggest() {
       {skipped.map((i) => (
         <Pressable key={i.task.id} accessibilityRole="button" onPress={() => setOff(off.filter((x) => x !== i.task.id))} style={styles.row}>
           <T size="s" soft style={styles.time}>Dışarıda</T>
-          <View style={{ width: 24, alignItems: 'center', justifyContent: 'center' }}><Eye size={18} ratio={0} color={t.line} /></View>
+          <View style={{ width: 11, alignItems: 'center', justifyContent: 'center' }}><Eye size={18} ratio={0} color={t.line} /></View>
           <T soft style={{ flex: 1, alignSelf: 'center' }}>{i.task.title}</T>
         </Pressable>
       ))}
       {left.length > 0 && (
-        <View style={[styles.left, { backgroundColor: t.panel }]}>
+        <View style={[styles.left, { borderColor: t.danger }]}>
           <T size="s">{left.map((i) => i.task.title).join(', ')} bugüne sığmıyor.</T>
           {movable.length > 0 && <Btn small quiet text="Yarına kaydır" style={{ alignSelf: 'flex-start' }}
             onPress={() => carry(movable.map((i) => i.task.id), tomorrow(day), movable.length === 1 ? 'İş yarına kaydı' : `${movable.length} iş yarına kaydı`)} />}
@@ -62,7 +62,6 @@ export default function Suggest() {
 }
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, paddingVertical: 5, minHeight: 48 },
-  time: { width: 66, alignSelf: 'center', fontVariant: ['tabular-nums'] },
-  bar: { width: 6, borderRadius: 1 },
-  left: { padding: 14, borderRadius: 6, gap: 10, marginTop: 12 },
+  time: { width: 62, alignSelf: 'center' },
+  left: { paddingTop: 12, borderTopWidth: 3, marginTop: 14 },
 });

@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { List } from '../../lib/types';
 import { useStore } from '../../store';
 import { PAD, useTheme } from '../../theme';
 import { Icon, type IconName } from '../../ui/Icon';
-import { Eye } from '../../ui/Kilim';
-import { Btn, Head, IconBtn, Page, T } from '../../ui/kit';
+import { Eye, Loom } from '../../ui/Kilim';
+import { Btn, Head, IconBtn, Serif, T } from '../../ui/kit';
+import { Page, Scroll } from '../../ui/Page';
 import { useNow } from '../../ui/useNow';
 
 export const STYLE_ICON: Record<List['style'], IconName> = { shop: 'sepet', todo: 'tamam', track: 'bugun', plain: 'liste' };
@@ -24,31 +25,31 @@ export default function Lists() {
   };
   return (
     <Page>
-      <Head title="Listeler">{lists.length > 0 && <IconBtn name="arti" label="Yeni liste" onPress={add} style={{ marginRight: -10 }} />}</Head>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 90, gap: 10 }}>
+      <Head title="Listeler">{lists.length > 0 && <IconBtn name="arti" label="Yeni liste" onPress={add} style={{ marginRight: -14 }} />}</Head>
+      <Scroll contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 80 }}>
         {!lists.length && (
           <View style={styles.empty}>
-            <Icon name="sepet" size={64} color={t.line} weight={1.2} />
-            <T soft style={{ textAlign: 'center' }}>Alışveriş, yapılacaklar, alışkanlık takibi ya da düz bir not listesi. “süt #mutfak” yazınca süt mutfak bölümüne girer.</T>
-            <Btn text="Liste aç" icon="arti" onPress={add} />
+            <Loom />
+            <T soft>Alışveriş, yapılacaklar, alışkanlık takibi ya da düz bir not listesi. “süt #mutfak” yazınca süt mutfak bölümüne girer.</T>
+            <Btn text="Liste aç" onPress={add} />
           </View>
         )}
         {lists.map((l) => (
-          <Pressable key={l.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/liste/[id]', params: { id: l.id } })} style={({ pressed }) => [styles.card, { backgroundColor: t.panel, opacity: pressed ? 0.7 : 1 }]}>
-            <Icon name={STYLE_ICON[l.style]} size={24} color={t.ink} />
+          <Pressable key={l.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/liste/[id]', params: { id: l.id } })} style={({ pressed }) => [styles.row, { borderColor: t.line, opacity: pressed ? 0.6 : 1 }]}>
+            <Icon name={STYLE_ICON[l.style]} size={22} color={t.soft} weight={1.6} />
             <View style={{ flex: 1 }}>
-              <T w="s" numberOfLines={1}>{l.name}</T>
+              <Serif size={22} numberOfLines={1}>{l.name}</Serif>
               <T size="s" soft numberOfLines={1}>{sum(l)}</T>
             </View>
-            {l.style !== 'plain' && l.items.length > 0 && <Eye size={28} color={t.kind.ev} line={t.line}
+            {l.style !== 'plain' && l.items.length > 0 && <Eye size={29} color={t.kind.ev}
               ratio={l.items.filter((i) => (l.style === 'track' ? i.days.includes(day) : i.done)).length / l.items.length} />}
           </Pressable>
         ))}
-      </ScrollView>
+      </Scroll>
     </Page>
   );
 }
 const styles = StyleSheet.create({
-  empty: { alignItems: 'center', gap: 18, paddingTop: 64, paddingHorizontal: 16 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 6, paddingHorizontal: 16, minHeight: 72 },
+  empty: { alignItems: 'flex-start', gap: 20, paddingTop: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 82, borderBottomWidth: 1 },
 });

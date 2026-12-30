@@ -1,5 +1,5 @@
 import Svg, { Path } from 'react-native-svg';
-import { eyeLine } from '../lib/kilim';
+import { eyeCore, eyeLine } from '../lib/motif';
 
 // 24 birimlik ızgarada köşeli çizgiler; kilim basamağıyla aynı dil
 const LINES = {
@@ -27,9 +27,9 @@ export type IconName = keyof typeof LINES | 'bugun';
 export function Icon({ name, size = 24, color, fill, weight = 1.9 }: { name: IconName; size?: number; color: string; fill?: string; weight?: number }) {
   if (name === 'bugun') {
     return (
-      <Svg width={size} height={size} viewBox="-1.1 -1.1 9.2 9.2">
-        <Path d={eyeLine} fill={fill ?? 'none'} stroke={color} strokeWidth={weight * 0.38} />
-        <Path d="M3 3h1v1h-1z" fill={color} />
+      <Svg width={size} height={size} viewBox="-1.2 -1.2 10.4 10.4">
+        <Path d={eyeLine} fill={fill ?? 'none'} stroke={color} strokeWidth={weight * 0.43} />
+        <Path d={eyeCore} fill={color} />
       </Svg>
     );
   }

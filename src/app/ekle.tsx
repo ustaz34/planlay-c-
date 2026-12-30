@@ -1,13 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { addDays, clock, dayName, dur, nowMin, today, type Day } from '../lib/dates';
 import { parse } from '../lib/parse';
 import { gaps, itemsOf, keyOf, round5 } from '../lib/plan';
 import type { Repeat, Task } from '../lib/types';
 import { useStore } from '../store';
-import { FONT, KIND_NAME, REPEAT_NAME, useTheme } from '../theme';
-import { Btn, buzz, Chip, KindPick, Step, T } from '../ui/kit';
+import { KIND_NAME, REPEAT_NAME, useTheme } from '../theme';
+import { Btn, buzz, Chip, Field, KindPick, Step, T } from '../ui/kit';
 import { DayPick, TimePick } from '../ui/pick';
 import { close, Sheet } from '../ui/Sheet';
 
@@ -62,16 +62,16 @@ export default function Edit() {
     } else addTask(next);
     close();
   };
+  const focus = () => { if (old) router.dismissTo({ pathname: '/odak', params: { task: old.id } }); };
   const remove = (day?: Day) => { if (old) removeTask(old.id, day); close(); };
 
   return (
-    <Sheet title={old ? 'İşi düzenle' : 'Yeni iş'} footer={old ? <>
-      <Btn danger text="Sil" onPress={() => (old.repeat !== 'none' && p.day ? setAsking(!asking) : remove())} style={{ flex: 1 }} />
+    <Sheet title={old ? 'İşi düzenle' : 'Yeni iş'} right={old && <Btn small quiet text="Odağı aç" onPress={focus} />} footer={old ? <>
+      <Btn danger text="Sil" onPress={() => (old.repeat !== 'none' && p.day ? setAsking(!asking) : remove())} wide />
       <Btn text="Kaydet" onPress={save} disabled={!title} style={{ flex: 2 }} />
     </> : <Btn text="Ekle" onPress={save} disabled={!title} style={{ flex: 1 }} />}>
-      <TextInput autoFocus={!old} value={text} onChangeText={setText} onSubmitEditing={save} returnKeyType="done"
-        placeholder={old ? 'İşin adı' : 'yarın 14:30 diş hekimi 45 dk'} placeholderTextColor={t.soft} accessibilityLabel={old ? 'İşin adı' : 'İşi yaz'}
-        style={[styles.input, { color: t.ink, backgroundColor: t.panel }]} />
+      <Field autoFocus={!old} value={text} onChangeText={setText} onSubmitEditing={save} returnKeyType="done"
+        placeholder={old ? 'İşin adı' : 'yarın 14:30 diş hekimi 45 dk'} accessibilityLabel={old ? 'İşin adı' : 'İşi yaz'} />
       {!old && <T size="s" soft style={styles.read} numberOfLines={2}>{title ? `Anladığım: ${title}` : 'Gün, saat ve süreyi cümlenin içine yazabilirsin.'}</T>}
 
       <View style={styles.chips}>
@@ -109,9 +109,9 @@ export default function Edit() {
         </View>}
       </View>}
 
-      {asking && <View style={[styles.ask, { backgroundColor: t.panel }]}>
+      {asking && <View style={[styles.ask, { borderColor: t.danger }]}>
         <T size="s">Bu iş tekrarlıyor. Hangisi silinsin?</T>
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', columnGap: 22, flexWrap: 'wrap' }}>
           <Btn small quiet text={`Yalnız ${dayName(p.day!).toLocaleLowerCase('tr-TR')}`} onPress={() => remove(p.day)} />
           <Btn small danger text="Bütün tekrarlar" onPress={() => remove()} />
         </View>
@@ -120,9 +120,8 @@ export default function Edit() {
   );
 }
 const styles = StyleSheet.create({
-  input: { minHeight: 56, borderRadius: 4, paddingHorizontal: 14, fontFamily: FONT.m, fontSize: 19 },
-  read: { marginTop: 8, minHeight: 20 },
+  read: { marginTop: 10, minHeight: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, alignItems: 'center' },
   panel: { marginTop: 14 },
-  ask: { marginTop: 16, padding: 14, borderRadius: 6, gap: 10 },
+  ask: { marginTop: 18, paddingTop: 14, borderTopWidth: 3, gap: 4 },
 });

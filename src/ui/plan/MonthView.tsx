@@ -19,9 +19,9 @@ export function MonthView({ day, now, onDay }: { day: Day; now: Day; onDay: (d: 
         <View key={w} style={styles.row}>
           {cells.slice(w * 7, w * 7 + 7).map((c, i) => c ? (
             <Pressable key={c.d} accessibilityRole="button" accessibilityLabel={`${dayName(c.d, now)}, ${c.s.total} iş, ${c.s.done} bitti`} onPress={() => onDay(c.d)}
-              style={({ pressed }) => [styles.cell, { opacity: pressed ? 0.6 : 1 }, c.d === now && { backgroundColor: t.panel }]}>
-              <Eye size={34} ratio={c.s.ratio} color={c.s.kind ? t.kind[c.s.kind] : t.line} line={c.s.kind ? undefined : t.line} />
-              <T size="xs" w={c.d === now ? 'b' : 'm'} soft={c.d !== now}>{fromDay(c.d).getDate()}</T>
+              style={({ pressed }) => [styles.cell, { opacity: pressed ? 0.6 : 1 }]}>
+              <Eye size={33} ratio={c.s.ratio} color={c.s.kind ? t.kind[c.s.kind] : t.yarn.warp} />
+              <View style={{ borderBottomWidth: 2, borderColor: c.d === now ? t.kind.beden : 'transparent', paddingHorizontal: 3 }}><T size="xs" w={c.d === now ? 'b' : 'm'} soft={c.d !== now}>{fromDay(c.d).getDate()}</T></View>
             </Pressable>
           ) : <View key={i} style={styles.cell} />)}
         </View>
@@ -37,7 +37,7 @@ export function Legend() {
     <View style={styles.legend}>
       {KINDS.map((k) => (
         <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <View style={{ width: 10, height: 10, backgroundColor: t.kind[k] }} />
+          <View style={{ width: 8, height: 8, transform: [{ rotate: '45deg' }], backgroundColor: t.kind[k] }} />
           <T size="xs" soft>{KIND_NAME[k]}</T>
         </View>
       ))}
@@ -45,8 +45,8 @@ export function Legend() {
   );
 }
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row' },
-  name: { flex: 1, textAlign: 'center', paddingBottom: 4 },
-  cell: { flex: 1, height: 62, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 4 },
+  row: { flexDirection: 'row', marginHorizontal: -6 },
+  name: { flex: 1, paddingTop: 12, textAlign: 'center', paddingBottom: 4 },
+  cell: { flex: 1, height: 64, alignItems: 'center', justifyContent: 'center', gap: 3 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 12 },
 });

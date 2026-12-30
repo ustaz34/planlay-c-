@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clock, dur } from '../lib/dates';
 import type { Settings } from '../lib/types';
 import { askNotifications, liveStatus, openLiveSettings } from '../live';
 import { useStore } from '../store';
-import { FONT, PAD, useTheme } from '../theme';
-import { Btn, Head, Page, Section, Seg, Step, T } from '../ui/kit';
+import { PAD, useTheme } from '../theme';
+import { Btn, Field, Head, Section, Seg, Step, T } from '../ui/kit';
+import { Page, Scroll } from '../ui/Page';
 import { close } from '../ui/Sheet';
 
 function Line({ name, about, children }: { name: string; about?: string; children: ReactNode }) {
@@ -46,16 +47,16 @@ export default function SettingsPage() {
     return v === null ? <Btn small quiet text="Aç" onPress={() => set({ [key]: first })} /> : (
       <View style={{ flexDirection: 'row', gap: 6 }}>
         <Step label={name} value={clock(v)} onMinus={() => set({ [key]: Math.max(0, v - 15) })} onPlus={() => set({ [key]: Math.min(1425, v + 15) })} />
-        <Btn small quiet text="Kapat" onPress={() => set({ [key]: null })} style={{ minHeight: 44 }} />
+        <Btn small quiet text="Kapat" onPress={() => set({ [key]: null })} style={{ marginLeft: 8 }} />
       </View>
     );
   };
   return (
     <Page>
       <Head title="Ayarlar" back={close} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 40 + bottom }}>
-        <Line name="Adın"><TextInput value={s.name} onChangeText={(name) => set({ name })} placeholder="Yaz" placeholderTextColor={t.soft} accessibilityLabel="Adın" style={[styles.name, { color: t.ink, backgroundColor: t.sunk }]} /></Line>
-        <View style={{ marginTop: 16 }}>
+      <Scroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 40 + bottom }}>
+        <Line name="Adın"><Field value={s.name} onChangeText={(name) => set({ name })} placeholder="Yaz" accessibilityLabel="Adın" style={styles.name} /></Line>
+        <View style={{ marginTop: 6 }}>
           <Seg<Settings['theme']> value={s.theme} options={[['auto', 'Telefon gibi'], ['light', 'Açık'], ['dark', 'Koyu']]} onPick={(theme) => set({ theme })} />
         </View>
 
@@ -70,7 +71,7 @@ export default function SettingsPage() {
         <Line name="Tur">{num('Tur', 'rounds', 1, 1, 8, '')}</Line>
 
         <Section title="Bildirimler" />
-        <View style={[styles.box, { backgroundColor: t.panel }]}>
+        <View style={[styles.box, { borderColor: status === 'blocked' ? t.danger : t.kind.ev }]}>
           <View style={{ flex: 1 }}><T w="s">{STATUS[status][0]}</T><T size="s" soft>{STATUS[status][1]}</T></View>
           {(status === 'off' || status === 'blocked') && <Btn small text="Aç" onPress={async () => {
             if (status === 'blocked' && await askNotifications()) return setStatus(liveStatus());
@@ -81,12 +82,12 @@ export default function SettingsPage() {
         <Line name="Sabah özeti">{brief('brief', 510, 'Sabah özeti')}</Line>
         <Line name="Akşam kapanışı">{brief('review', 1260, 'Akşam kapanışı')}</Line>
         <T size="s" soft style={{ marginTop: 24 }}>Planların yalnız bu telefonda durur. Uygulamayı silersen onlar da silinir.</T>
-      </ScrollView>
+      </Scroll>
     </Page>
   );
 }
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 62, borderBottomWidth: StyleSheet.hairlineWidth },
-  name: { minWidth: 150, minHeight: 44, borderRadius: 4, paddingHorizontal: 12, fontFamily: FONT.m, fontSize: 16 },
-  box: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 6, padding: 14, marginBottom: 4 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 62, borderBottomWidth: 1 },
+  name: { flex: 1.6, minWidth: 0, minHeight: 48, fontSize: 19, textAlign: 'right', borderBottomWidth: 0 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 3, paddingVertical: 14, marginTop: 4 },
 });

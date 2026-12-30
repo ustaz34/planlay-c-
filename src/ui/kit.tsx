@@ -1,7 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import type { Kind } from '../lib/types';
 import { FONT, KIND_NAME, KINDS, PAD, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -12,46 +11,53 @@ export const buzz = (kind: 'tick' | 'done' | 'grab' = 'tick') => {
   Haptics.performAndroidHapticsAsync(kind === 'tick' ? A.Clock_Tick : kind === 'done' ? A.Confirm : A.Long_Press).catch(() => {});
 };
 
-type Size = 'xs' | 's' | 'm' | 'l' | 'xl';
-const SIZE: Record<Size, TextStyle> = {
-  xs: { fontSize: 13, lineHeight: 17 }, s: { fontSize: 15, lineHeight: 20 }, m: { fontSize: 17, lineHeight: 23 },
-  l: { fontSize: 21, lineHeight: 27 }, xl: { fontSize: 30, lineHeight: 35, letterSpacing: -0.5 },
-};
-export function T({ size = 'm', w = 'r', color, soft, style, ...p }: TextProps & { size?: Size; w?: keyof typeof FONT; color?: string; soft?: boolean }) {
+type Size = 'xs' | 's' | 'm';
+const SIZE: Record<Size, TextStyle> = { xs: { fontSize: 13, lineHeight: 17 }, s: { fontSize: 15, lineHeight: 20 }, m: { fontSize: 17, lineHeight: 23 } };
+type Weight = 'r' | 'm' | 's' | 'b';
+export function T({ size = 'm', w = 'r', color, soft, style, ...p }: TextProps & { size?: Size; w?: Weight; color?: string; soft?: boolean }) {
   const t = useTheme();
   return <Text maxFontSizeMultiplier={1.4} {...p} style={[SIZE[size], { fontFamily: FONT[w], color: color ?? (soft ? t.soft : t.ink) }, style]} />;
+}
+/** Kitap harfi: başlık, cümle ve saat */
+export function Serif({ size, color, italic, thin, style, ...p }: TextProps & { size: number; color?: string; italic?: boolean; thin?: boolean }) {
+  const t = useTheme();
+  return <Text maxFontSizeMultiplier={1.3} {...p} style={[{ fontFamily: italic ? FONT.italic : thin ? FONT.thin : FONT.serif, fontSize: size, lineHeight: Math.round(size * (size < 20 ? 1.42 : 1.2)), letterSpacing: size < 24 ? 0 : -size * 0.012, color: color ?? t.ink }, style]} />;
 }
 
 export function IconBtn({ name, label, onPress, color, size = 24, style, disabled }: { name: IconName; label: string; onPress: () => void; color?: string; size?: number; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
   const t = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} hitSlop={6}
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.iconBtn, { opacity: disabled ? 0.3 : pressed ? 0.5 : 1 }, style]}>
-      <Icon name={name} size={size} color={color ?? t.ink} />
+      <Icon name={name} size={size} color={color ?? t.ink} weight={1.6} />
     </Pressable>
   );
 }
 
-export function Btn({ text, onPress, quiet, danger, small, icon, style, disabled }: { text: string; onPress: () => void; quiet?: boolean; danger?: boolean; small?: boolean; icon?: IconName; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
+/** Dolu düğme bir ekranda bir tanedir; quiet ve danger altı çizili yazıdır. Hepsinin dokunma alanı en az 48. */
+export function Btn({ text, onPress, quiet, danger, small, icon, style, disabled, color, wide }: { text: string; onPress: () => void; quiet?: boolean; danger?: boolean; small?: boolean; icon?: IconName; style?: StyleProp<ViewStyle>; disabled?: boolean; color?: string; wide?: boolean }) {
   const t = useTheme();
-  const ink = danger ? t.danger : quiet ? t.ink : t.onMain;
+  const link = quiet || danger;
+  const ink = color ?? (danger ? t.danger : quiet ? t.ink : t.onMain);
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={small ? 6 : 0}
-      style={({ pressed }) => [styles.btn, small && styles.btnSmall, { backgroundColor: quiet || danger ? t.sunk : t.main, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, style]}>
-      {icon && <Icon name={icon} size={small ? 16 : 20} color={ink} />}
-      <T size={small ? 's' : 'm'} w="s" color={ink} numberOfLines={1}>{text}</T>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.btn, link && styles.link, link && wide && styles.mid, { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }, style]}>
+      <View style={[styles.face, link ? styles.linkFace : { backgroundColor: t.main, minHeight: small ? 42 : 50, paddingHorizontal: small ? 18 : 24 }]}>
+        {icon && <Icon name={icon} size={small ? 16 : 20} color={ink} />}
+        <T size={small ? 's' : 'm'} w="s" color={ink} numberOfLines={1} style={link && styles.under}>{text}</T>
+      </View>
     </Pressable>
   );
 }
 
 export function Chip({ text, on, onPress, icon, color, onColor, label }: { text: string; on?: boolean; onPress: () => void; icon?: IconName; color?: string; onColor?: string; label?: string }) {
   const t = useTheme();
-  const bg = on ? color ?? t.ink : t.panel;
-  const ink = on ? onColor ?? t.bg : t.ink;
+  const bg = on ? color ?? t.main : t.panel;
+  const ink = on ? onColor ?? t.onMain : t.ink;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? text} accessibilityState={{ selected: !!on }} onPress={onPress} hitSlop={{ top: 4, bottom: 4 }}
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? text} accessibilityState={{ selected: !!on }} onPress={onPress} hitSlop={4}
       style={({ pressed }) => [styles.chip, { backgroundColor: bg, borderColor: on ? bg : t.line, opacity: pressed ? 0.7 : 1 }]}>
-      {icon && <Icon name={icon} size={16} color={ink} />}
+      {icon && <Icon name={icon} size={16} color={ink} weight={1.6} />}
       <T size="s" w="m" color={ink}>{text}</T>
     </Pressable>
   );
@@ -70,33 +76,45 @@ export function KindPick({ value, onPick }: { value: Kind; onPick: (k: Kind) => 
 export function Step({ value, onMinus, onPlus, label }: { value: string; onMinus: () => void; onPlus: () => void; label: string }) {
   const t = useTheme();
   return (
-    <View style={[styles.step, { backgroundColor: t.sunk }]}>
-      <IconBtn name="eksi" size={18} label={`${label}: azalt`} onPress={onMinus} />
-      <T size="s" w="s" style={styles.stepText} accessibilityLabel={`${label}: ${value}`}>{value}</T>
-      <IconBtn name="arti" size={18} label={`${label}: artır`} onPress={onPlus} />
+    <View style={styles.step}>
+      <IconBtn name="eksi" size={16} color={t.soft} label={`${label}: azalt`} onPress={onMinus} />
+      <T w="m" style={styles.stepText} accessibilityLabel={`${label}: ${value}`}>{value}</T>
+      <IconBtn name="arti" size={16} color={t.soft} label={`${label}: artır`} onPress={onPlus} />
     </View>
   );
 }
 
+/** Altı çizili sekmeler */
 export function Seg<V extends string>({ value, options, onPick }: { value: V; options: readonly (readonly [V, string])[]; onPick: (v: V) => void }) {
   const t = useTheme();
   return (
-    <View accessibilityRole="tablist" style={[styles.seg, { backgroundColor: t.sunk }]}>
+    <View accessibilityRole="tablist" style={[styles.seg, { borderColor: t.line }]}>
       {options.map(([v, name]) => (
-        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: v === value }} onPress={() => onPick(v)}
-          style={[styles.segItem, v === value && { backgroundColor: t.panel }]}>
-          <T size="s" w={v === value ? 's' : 'm'} soft={v !== value}>{name}</T>
+        <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: v === value }} onPress={() => onPick(v)} hitSlop={{ left: 11, right: 11 }}
+          style={[styles.segItem, { borderColor: v === value ? t.kind.beden : 'transparent' }]}>
+          <T w={v === value ? 's' : 'r'} soft={v !== value} numberOfLines={1}>{name}</T>
         </Pressable>
       ))}
     </View>
   );
 }
 
+/** Altı çizgili yazı alanı */
+export function Field({ style, ...p }: TextInputProps) {
+  const t = useTheme();
+  return <TextInput placeholderTextColor={t.soft} selectionColor={t.kind.beden} maxFontSizeMultiplier={1.3} {...p} style={[styles.field, { color: t.ink, borderColor: t.ink }, style]} />;
+}
+
+/** Sayfa başlığı; sığmayan başlık kısalmadan önce küçülür */
+export function Title({ text }: { text: string }) {
+  const { width } = useWindowDimensions();
+  return <Serif size={text.length > 9 && width < 370 ? 27 : 34} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header">{text}</Serif>;
+}
 export function Head({ title, children, back }: { title: string; children?: ReactNode; back?: () => void }) {
   return (
     <View style={styles.head}>
-      {back && <IconBtn name="geri" label="Geri" onPress={back} style={{ marginLeft: -12 }} />}
-      <T size="xl" w="b" style={{ flex: 1 }} numberOfLines={1} accessibilityRole="header">{title}</T>
+      {back && <IconBtn name="geri" label="Geri" onPress={back} style={{ marginLeft: -16 }} />}
+      <View style={{ flex: 1 }}><Title text={title} /></View>
       {children}
     </View>
   );
@@ -104,29 +122,27 @@ export function Head({ title, children, back }: { title: string; children?: Reac
 export function Section({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <View style={styles.section}>
-      <T size="l" w="s" accessibilityRole="header" style={{ flex: 1 }}>{title}</T>
+      <Serif size={23} accessibilityRole="header" style={{ flex: 1 }}>{title}</Serif>
       {right}
     </View>
   );
 }
 
-/** Üst güvenli alanı bırakan sayfa zemini */
-export function Page({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  const { top } = useSafeAreaInsets();
-  return <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: top }}>{children}</View>;
-}
-
-export const styles = StyleSheet.create({
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  btn: { minHeight: 52, paddingHorizontal: 20, borderRadius: 4, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
-  btnSmall: { minHeight: 38, paddingHorizontal: 14 },
-  chip: { minHeight: 38, paddingHorizontal: 13, borderRadius: 4, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+const styles = StyleSheet.create({
+  iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  btn: { minHeight: 48, minWidth: 48, justifyContent: 'center' },
+  face: { borderRadius: 26, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  link: { alignItems: 'flex-start' },
+  mid: { flex: 1, alignItems: 'center' },
+  linkFace: { borderRadius: 0 },
+  under: { textDecorationLine: 'underline' },
+  chip: { minHeight: 42, paddingHorizontal: 13, borderRadius: 4, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  step: { flexDirection: 'row', alignItems: 'center', borderRadius: 4 },
-  stepText: { minWidth: 64, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  seg: { flexDirection: 'row', padding: 3, borderRadius: 6 },
-  segItem: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, minHeight: 60 },
-  section: { flexDirection: 'row', alignItems: 'center', minHeight: 44, marginTop: 20 },
+  step: { flexDirection: 'row', alignItems: 'center', marginRight: -14 },
+  stepText: { minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  seg: { flexDirection: 'row', gap: 22, borderBottomWidth: 1 },
+  segItem: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 2, marginBottom: -1 },
+  field: { minHeight: 56, paddingHorizontal: 0, paddingVertical: 8, borderBottomWidth: 1.5, fontFamily: FONT.serif, fontSize: 22, outlineWidth: 0 },
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, minHeight: 68 },
+  section: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginTop: 24 },
 });

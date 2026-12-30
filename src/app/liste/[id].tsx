@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { groups, readItems } from '../../lib/lists';
 import type { ListItem } from '../../lib/types';
 import { uid, useStore } from '../../store';
-import { FONT, PAD, useTheme } from '../../theme';
-import { Eye } from '../../ui/Kilim';
-import { Btn, buzz, Head, IconBtn, Page, Section, T } from '../../ui/kit';
+import { PAD, useTheme } from '../../theme';
+import { Eye, Loom } from '../../ui/Kilim';
+import { Btn, buzz, Field, Head, IconBtn, Section, Serif, T } from '../../ui/kit';
+import { Page, Scroll } from '../../ui/Page';
 import { Toast } from '../../ui/Toast';
 import { TrackRow } from '../../ui/TrackRow';
 import { useNow } from '../../ui/useNow';
@@ -37,10 +38,10 @@ export default function ListPage() {
   const row = (i: ListItem) => (
     <View key={i.id} style={[styles.row, { borderColor: t.line }]}>
       <Pressable accessibilityRole={style === 'plain' ? undefined : 'checkbox'} accessibilityState={style === 'plain' ? undefined : { checked: i.done }} disabled={style === 'plain'} onPress={() => toggle(i)} style={styles.body}>
-        {style === 'plain' ? <View style={{ width: 7, height: 7, backgroundColor: t.soft, marginHorizontal: 9 }} /> : <Eye size={25} ratio={i.done ? 1 : 0} color={t.kind.ev} />}
+        {style === 'plain' ? <View style={{ width: 7, height: 7, transform: [{ rotate: '45deg' }], backgroundColor: t.kind.beden, marginHorizontal: 9 }} /> : <Eye size={24} ratio={i.done ? 1 : 0} color={t.kind.ev} />}
         <T w="m" soft={i.done} style={[{ flex: 1 }, i.done && { textDecorationLine: 'line-through' }]}>{i.name}</T>
       </Pressable>
-      <IconBtn name="kapat" size={14} color={t.soft} label={`${i.name}: sil`} onPress={() => drop(i)} style={{ marginRight: -10 }} />
+      <IconBtn name="kapat" size={14} color={t.soft} label={`${i.name}: sil`} onPress={() => drop(i)} style={{ marginRight: -14 }} />
     </View>
   );
   const open = items.filter((i) => !i.done);
@@ -49,34 +50,34 @@ export default function ListPage() {
 
   return (
     <Page>
-      <Head title={list.name} back={back}><IconBtn name="sil" size={20} label="Listeyi sil" onPress={() => { removeList(id); back(); }} style={{ marginRight: -10 }} /></Head>
+      <Head title={list.name} back={back}><IconBtn name="sil" size={20} label="Listeyi sil" onPress={() => { removeList(id); back(); }} style={{ marginRight: -14 }} /></Head>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 80 }}>
-          {!items.length && <T soft style={{ marginTop: 24 }}>{style === 'shop' ? 'Aşağıya yaz. Virgülle birden çok ürün, # ile bölüm ekleyebilirsin.' : style === 'track' ? 'Her gün takip etmek istediklerini ekle. Bugün ekranında da görünür.' : 'Aşağıya yazıp ekle.'}</T>}
+        <Scroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: PAD, paddingBottom: 80 }}>
+          {!items.length && <View style={{ alignItems: 'flex-start', gap: 20, paddingTop: 20 }}><Loom /><T soft>{style === 'shop' ? 'Aşağıya yaz. Virgülle birden çok ürün, # ile bölüm ekleyebilirsin.' : style === 'track' ? 'Her gün takip etmek istediklerini ekle. Bugün ekranında da görünür.' : 'Aşağıya yazıp ekle.'}</T></View>}
           {style === 'track' ? items.map((i) => <TrackRow key={i.id} list={list} item={i} day={day} onLong={() => drop(i)} />)
             : style === 'shop' ? parts.map((g) => (
               <View key={g.cat}>
-                {(g.cat || parts.length > 1) && <T size="s" w="s" color={t.kind.ev} style={{ marginTop: 18 }}>{g.cat || 'Diğer'}</T>}
+                {(g.cat || parts.length > 1) && <Serif size={19} color={t.kind.beden} style={{ marginTop: 22, marginBottom: 2 }}>{g.cat || 'Diğer'}</Serif>}
                 {g.items.map(row)}
               </View>
             )) : open.map(row)}
           {style === 'track' && items.length > 0 && <T size="xs" soft style={{ marginTop: 12 }}>Silmek için adına basılı tut.</T>}
           {done.length > 0 && <Section title={style === 'shop' ? 'Alınanlar' : 'Bitenler'} right={<Btn small quiet text="Temizle" onPress={() => editList(id, { items: open }, `${done.length} satır silindi`)} />} />}
           {done.map(row)}
-        </ScrollView>
+        </Scroll>
         <View style={{ height: 0 }}><Toast /></View>
-        <View style={[styles.bar, { backgroundColor: t.panel, borderColor: t.line, paddingBottom: 10 + bottom }]}>
-          <TextInput value={text} onChangeText={setText} onSubmitEditing={add} submitBehavior="submit" returnKeyType="done" placeholder={HINT[style]} placeholderTextColor={t.soft} accessibilityLabel="Yeni satır"
-            style={[styles.input, { color: t.ink, backgroundColor: t.sunk }]} />
-          <Btn text="Ekle" onPress={add} disabled={!text.trim()} style={{ minHeight: 48 }} />
+        <View style={[styles.bar, { borderColor: t.line, paddingBottom: 10 + bottom }]}>
+          <Field value={text} onChangeText={setText} onSubmitEditing={add} submitBehavior="submit" returnKeyType="done" placeholder={HINT[style]} accessibilityLabel="Yeni satır"
+            style={styles.input} />
+          <Btn text="Ekle" onPress={add} disabled={!text.trim()} small />
         </View>
       </KeyboardAvoidingView>
     </Page>
   );
 }
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, paddingVertical: 8 },
-  bar: { flexDirection: 'row', gap: 10, paddingHorizontal: PAD, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
-  input: { flex: 1, minHeight: 48, borderRadius: 4, paddingHorizontal: 14, fontFamily: FONT.m, fontSize: 17 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: PAD, paddingTop: 8, borderTopWidth: 1 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, fontSize: 19, borderBottomWidth: 0 },
 });

@@ -1,10 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { logDay } from '../../lib/assistant';
 import { clock, dur, nowMin } from '../../lib/dates';
-import { COLS } from '../../lib/kilim';
 import { basket, itemsOf } from '../../lib/plan';
 import { sessionFor, segsFor } from '../../lib/reminders';
 import { MIN, plan, total, where, type Seg, type Session } from '../../lib/session';
@@ -14,13 +13,16 @@ import { useStore, type Ended } from '../../store';
 import { PAD, useTheme } from '../../theme';
 import { Shuttle } from '../../ui/focus/Shuttle';
 import { Icon } from '../../ui/Icon';
-import { Cloth, Digits, Eye, type Band } from '../../ui/Kilim';
-import { Btn, buzz, Chip, Head, IconBtn, KindPick, Page, T } from '../../ui/kit';
+import { Eye, Runner, RUNNER_EXTRA, type Band } from '../../ui/Kilim';
+import { Btn, buzz, Head, IconBtn, KindPick, Serif, T } from '../../ui/kit';
+import { Page, Scroll, useInner } from '../../ui/Page';
 import { useNow } from '../../ui/useNow';
 
 const ROW_MIN = 5;
 const MAX_ROWS = 24;
 const two = (n: number) => String(n).padStart(2, '0');
+/** Mola kuşağı oturumun renginden ayrılsın */
+const rest = (k: Kind): Kind => (k === 'ev' ? 'ogren' : 'ev');
 const mmss = (ms: number) => { const s = Math.ceil(ms / 1000); return `${two(Math.floor(s / 60))}:${two(s % 60)}`; };
 
 export default function Focus() {
@@ -29,11 +31,23 @@ export default function Focus() {
   return <Page>{s ? <Running s={s} now={now} /> : ended ? <Summary e={ended} /> : <Setup />}</Page>;
 }
 
-/** Dokumanın kapladığı alan: sıralar kare kalsın diye genişlik boya göre daralır */
-function useCloth(reserve: number) {
-  const { width, height } = useWindowDimensions();
-  const cell = Math.max(7, Math.min((width - PAD * 2) / COLS, (height - reserve) / MAX_ROWS));
-  return cell * COLS;
+/** Saat: harfler eşit enli olmadığından her rakam kendi kutusunda durur, saniye değişince oynamaz */
+function Clock({ text, size, color, label }: { text: string; size: number; color?: string; label: string }) {
+  return (
+    <View accessible accessibilityRole="timer" accessibilityLabel={label} style={{ flexDirection: 'row' }}>
+      {[...text].map((c, i) => <Serif key={i} thin size={size} color={color} maxFontSizeMultiplier={1} style={{ width: size * (c === ':' ? 0.24 : 0.565), textAlign: 'center', letterSpacing: 0 }}>{c}</Serif>)}
+    </View>
+  );
+}
+/** İçerik eni ve ona göre saatin boyu; yolluk enin yarısından biraz fazlasını alır */
+function useSizes() {
+  const w = useInner() - PAD * 2;
+  return { w, rug: Math.min(200, Math.round(w * 0.52)) };
+}
+/** Altta kalan boşluğu ölçüp yolluğun sıra boyunu verir */
+function useRows() {
+  const [h, setH] = useState(0);
+  return { rowH: Math.max(0, h - RUNNER_EXTRA) / MAX_ROWS, onLayout: (e: { nativeEvent: { layout: { height: number } } }) => setH(Math.floor(e.nativeEvent.layout.height)) };
 }
 
 type Mode = 'user' | 'long' | 'short' | 'free' | 'task';
@@ -57,17 +71,17 @@ function Setup() {
   const segs: Seg[] = mode === 'free' ? plan(rows * ROW_MIN, 0, 0, 1) : mode === 'long' ? plan(50, 10, 10, 2) : mode === 'short' ? plan(15, 0, 0, 1)
     : mode === 'task' && task ? segsFor(task.dur, set) : plan(set.focus, set.rest, set.longRest, set.rounds);
   const kind = task?.kind ?? pick.kind;
-  const width = useCloth(500);
-  const cell = width / COLS;
+  const { w, rug } = useSizes();
+  const { rowH, onLayout } = useRows();
   const all = total({ segs }) / MIN;
   const rounds = segs.filter((x) => x.k === 'f').length;
   const bands: Band[] = useMemo(() => {
     // uzun planlar ekrana sığsın diye sıra başına dakika büyür
     const per = Math.max(ROW_MIN, total({ segs }) / MIN / MAX_ROWS);
-    return segs.map((x) => ({ rows: Math.max(1, Math.round(x.ms / MIN / per)), color: x.k === 'f' ? t.kind[kind] : t.kind.ev }));
+    return segs.map((x) => ({ rows: Math.max(1, Math.round(x.ms / MIN / per)), kind: x.k === 'f' ? kind : rest(kind) }));
     // segs her çizimde yeniden kurulur; içeriği bu değerler belirler
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, rows, set.focus, set.rest, set.longRest, set.rounds, task?.dur, kind, t]);
+  }, [mode, rows, set.focus, set.rest, set.longRest, set.rounds, task?.dur, kind]);
   const have = bands.reduce((n, b) => n + b.rows, 0);
 
   const base = useRef(5);
@@ -84,7 +98,7 @@ function Setup() {
   const pull = usePanGesture({
     runOnJS: true, activeOffsetY: [-6, 6], failOffsetX: [-24, 24],
     onActivate: () => { base.current = now5; last.current = now5; },
-    onUpdate: (e) => change(base.current + Math.round(e.translationY / cell)),
+    onUpdate: (e) => change(base.current + Math.round(e.translationY / Math.max(8, rowH))),
   });
 
   const go = async () => {
@@ -93,18 +107,22 @@ function Setup() {
   };
   const today = logs.filter((l) => l.day === day).reduce((n, l) => n + l.ms, 0) / MIN;
   const options = [...itemsOf(tasks, day).filter((i) => !i.done).map((i) => i.task), ...basket(tasks)];
+  const presets: [Mode, string, string][] = [
+    ['user', `${set.focus}/${set.rest} ×${set.rounds}`, `${set.focus} dakika odak, ${set.rest} dakika mola, ${set.rounds} tur`],
+    ['long', '50/10 ×2', '50 dakika odak, 10 dakika mola, 2 tur'], ['short', 'Tek 15', 'Tek 15 dakika'], ['free', 'Serbest', 'Serbest süre'],
+  ];
 
   return (
     <View style={{ flex: 1 }}>
       <Head title="Odak">{today >= 1 && <T size="s" soft>Bugün {dur(Math.round(today))}</T>}</Head>
       <View style={styles.body}>
-        <Pressable accessibilityRole="button" accessibilityHint="Odaklanılacak işi seç" onPress={() => setChoose(!choose)} style={[styles.what, { backgroundColor: t.panel }]}>
+        <Pressable accessibilityRole="button" accessibilityHint="Odaklanılacak işi seç" onPress={() => setChoose(!choose)} style={[styles.what, { borderColor: t.line }]}>
           <Eye size={20} ratio={1} color={t.kind[kind]} />
           <T w="m" numberOfLines={1} style={{ flex: 1 }}>{task?.title ?? 'İş seçmeden odaklan'}</T>
-          <T size="s" soft>{choose ? 'Kapat' : 'Değiştir'}</T>
+          <T size="s" w="s" style={{ textDecorationLine: 'underline' }}>{choose ? 'Kapat' : 'Değiştir'}</T>
         </Pressable>
         {choose ? (
-          <ScrollView style={{ alignSelf: 'stretch' }} contentContainerStyle={{ paddingBottom: 30 }}>
+          <Scroll contentContainerStyle={{ paddingBottom: 30 }}>
             <Pressable accessibilityRole="button" style={[styles.opt, { borderColor: t.line }]} onPress={() => { setPick({ ...pick, id: null }); setMode('user'); setChoose(false); }}>
               <T w="m">İş seçmeden odaklan</T>
             </Pressable>
@@ -117,32 +135,39 @@ function Setup() {
             ))}
             <T size="s" soft style={{ marginTop: 18, marginBottom: 8 }}>İş seçmezsen odak bu türe yazılır</T>
             <KindPick value={pick.kind} onPick={(k) => setPick({ ...pick, id: null, kind: k })} />
-          </ScrollView>
+          </Scroll>
         ) : (
           <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
-              <IconBtn name="eksi" size={20} color={t.soft} label="5 dakika azalt" onPress={() => change(now5 - 1)} />
-              <Digits text={mmss(segs[0].ms)} cell={8} color={t.ink} label={`Odak süresi ${dur(segs[0].ms / MIN)}`} />
-              <IconBtn name="arti" size={20} color={t.soft} label="5 dakika artır" onPress={() => change(now5 + 1)} />
+            <View style={styles.set}>
+              <IconBtn name="eksi" size={20} color={t.soft} label="5 dakika azalt" onPress={() => change(now5 - 1)} style={{ marginLeft: -14 }} />
+              <Clock text={mmss(segs[0].ms)} size={Math.min(80, (w - 74) / 2.6)} label={`Odak süresi ${dur(segs[0].ms / MIN)}`} />
+              <IconBtn name="arti" size={20} color={t.soft} label="5 dakika artır" onPress={() => change(now5 + 1)} style={{ marginRight: -14 }} />
             </View>
-            <T size="s" soft style={{ marginTop: 8 }}>{rounds > 1 ? `${rounds} tur, molalarla ${dur(all)}` : 'Tek tur'}, bitiş {clock((nowMin() + all) % 1440)}</T>
-            <GestureDetector gesture={pull}>
-              <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', marginTop: 14 }}>
-                <View style={{ width, height: 5, backgroundColor: t.ink, borderRadius: 1 }} />
-                <Cloth width={width} bands={bands} done={have} />
-                <View style={styles.pull}>
-                  <View style={{ transform: [{ rotate: '-90deg' }] }}><Icon name="geri" size={14} color={t.soft} /></View>
-                  <T size="xs" soft>Kumaşı çek, süre uzasın</T>
+            <View style={styles.loom}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Serif size={19}>{rounds > 1 ? `${rounds} tur, ${dur(all)}` : 'Tek tur'}</Serif>
+                <T size="s" soft>bitiş {clock((nowMin() + all) % 1440)}</T>
+                <View style={{ marginTop: 14 }} accessibilityRole="radiogroup">
+                  {presets.map(([k, name, about]) => (
+                    <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: mode === k }} accessibilityLabel={about} style={styles.preset}
+                      onPress={() => { setMode(k); if (k === 'free') setRows(now5); }}>
+                      <Eye size={14} ratio={mode === k ? 1 : 0} color={mode === k ? t.kind.beden : t.soft} />
+                      <T w={mode === k ? 's' : 'r'} soft={mode !== k} numberOfLines={1} style={{ flexShrink: 1 }}>{name}</T>
+                    </Pressable>
+                  ))}
                 </View>
               </View>
-            </GestureDetector>
-            <View style={styles.presets}>
-              <Chip text={`${set.focus}/${set.rest} ×${set.rounds}`} on={mode === 'user'} onPress={() => setMode('user')} label={`${set.focus} dakika odak, ${set.rest} dakika mola, ${set.rounds} tur`} />
-              <Chip text="50/10 ×2" on={mode === 'long'} onPress={() => setMode('long')} />
-              <Chip text="Tek 15" on={mode === 'short'} onPress={() => setMode('short')} />
-              <Chip text="Serbest" on={mode === 'free'} onPress={() => { setMode('free'); setRows(now5); }} />
+              <GestureDetector gesture={pull}>
+                <View style={{ width: rug, alignSelf: 'stretch' }} onLayout={(e) => onLayout({ nativeEvent: { layout: { height: e.nativeEvent.layout.height - 26 } } })}>
+                  {rowH > 0 && <Runner width={rug} rowH={rowH} bands={bands} done={have} />}
+                  <View style={styles.pull}>
+                    <View style={{ transform: [{ rotate: '-90deg' }] }}><Icon name="geri" size={13} color={t.soft} /></View>
+                    <T size="xs" soft numberOfLines={1} style={{ flexShrink: 1 }}>Kumaşı çek, uzasın</T>
+                  </View>
+                </View>
+              </GestureDetector>
             </View>
-            <View style={{ alignSelf: 'stretch', marginBottom: 14 }}><Shuttle onStart={go} /></View>
+            <View style={{ marginVertical: 14 }}><Shuttle onStart={go} /></View>
           </>
         )}
       </View>
@@ -153,7 +178,8 @@ function Setup() {
 function Running({ s, now }: { s: Session; now: number }) {
   const t = useTheme();
   const w = where(s, now);
-  const width = useCloth(440);
+  const { w: wide, rug } = useSizes();
+  const { rowH, onLayout } = useRows();
   const focus = w.seg.k === 'f';
   const rounds = s.segs.filter((g) => g.k === 'f').length;
   const round = s.segs.slice(0, w.i + 1).filter((g) => g.k === 'f').length;
@@ -162,35 +188,41 @@ function Running({ s, now }: { s: Session; now: number }) {
   const key = JSON.stringify(s.segs);
   const bands: Band[] = useMemo(() => {
     const all = total(s);
-    return s.segs.map((g) => ({ rows: Math.max(1, Math.round((g.ms / all) * MAX_ROWS)), color: g.k === 'f' ? t.kind[s.kind] : t.kind.ev }));
+    return s.segs.map((g) => ({ rows: Math.max(1, Math.round((g.ms / all) * MAX_ROWS)), kind: g.k === 'f' ? s.kind : rest(s.kind) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, s.kind, t]);
+  }, [key, s.kind]);
   const done = bands.slice(0, w.i).reduce((n, b) => n + b.rows, 0) + (w.into / w.seg.ms) * bands[w.i].rows;
   const until = clock(nowMin(new Date(now + w.left)));
   return (
-    <View style={{ flex: 1 }}>
-      <Head title={focus ? s.title : 'Mola'} />
-      <View style={styles.body}>
-        <Digits text={mmss(w.left)} cell={11} color={running ? t.ink : t.soft} label={`${dur(Math.ceil(w.left / MIN))} kaldı`} />
-        <T soft style={{ marginTop: 10 }}>{!running ? 'Duraklatıldı' : focus ? `${rounds > 1 ? `${round}/${rounds}. tur, ` : ''}${last ? 'bitiş' : 'mola'} ${until}` : `${Math.min(round + 1, rounds)}. tur ${until}`}</T>
-        <View style={{ flex: 1, justifyContent: 'center' }}><Cloth width={width} bands={bands} done={done} /></View>
-        <View style={styles.controls}>
-          <Btn icon={running ? 'dur' : 'oynat'} text={running ? 'Duraklat' : 'Devam et'} onPress={() => { buzz(); command(running ? 'pause' : 'resume'); }} style={{ flex: 1 }} />
-          <Btn quiet text="+5 dk" onPress={() => { buzz(); command('extend'); }} />
+    <View style={[styles.body, { paddingTop: 18 }]}>
+      <T w="m" soft numberOfLines={1} accessibilityRole="header">{focus ? s.title : 'Mola'}</T>
+      <View style={{ marginLeft: -5 }}><Clock text={mmss(w.left)} size={Math.min(92, wide / 2.55)} color={running ? undefined : t.soft} label={`${dur(Math.ceil(w.left / MIN))} kaldı`} /></View>
+      <View style={[styles.loom, { marginBottom: 12 }]}>
+        <View style={styles.side}>
+          <View style={{ paddingRight: 10 }}>
+            <Serif size={19}>{!running ? 'Duraklatıldı' : focus && rounds > 1 ? `${round}/${rounds}. tur` : focus ? 'Tek tur' : `Sırada ${Math.min(round + 1, rounds)}. tur`}</Serif>
+            {running && <T size="s" soft>{focus ? (last ? 'bitiş' : 'mola') : 'başlangıç'} {until}</T>}
+            {rounds > 1 && <View style={rounds > 5 ? styles.eyes : styles.turns}>
+              {Array.from({ length: rounds }, (_, i) => <View key={i} style={styles.turn}><Eye size={20} color={t.kind[s.kind]} line={i < round ? undefined : t.soft} ratio={i < round - 1 || (i === round - 1 && !focus) ? 1 : i === round - 1 ? Math.max(0.01, Math.min(0.99, w.into / w.seg.ms)) : 0} />{rounds <= 5 && <T size="s" soft={i !== round - 1} w={i === round - 1 ? 's' : 'r'}>{i + 1}. tur</T>}</View>)}
+            </View>}
+          </View>
+          <View style={{ alignItems: 'flex-start' }}>
+            <Btn text={running ? 'Duraklat' : 'Devam et'} onPress={() => { buzz(); command(running ? 'pause' : 'resume'); }} style={{ marginBottom: 6 }} />
+            {!last && <Btn quiet text={focus ? 'Molaya geç' : 'Molayı geç'} onPress={() => { buzz(); command('skip'); }} />}
+            <Btn quiet text="+5 dk" onPress={() => { buzz(); command('extend'); }} />
+            <Btn danger text="Bitir" onPress={() => { buzz('done'); command('stop'); }} />
+          </View>
         </View>
-        <View style={[styles.controls, { marginBottom: 14 }]}>
-          {!last && <Btn quiet text={focus ? 'Molaya geç' : 'Molayı geç'} onPress={() => { buzz(); command('skip'); }} style={{ flex: 1 }} />}
-          <Btn danger text="Bitir" onPress={() => { buzz('done'); command('stop'); }} style={{ flex: 1 }} />
-        </View>
+        <View style={{ width: rug, alignSelf: 'stretch' }} onLayout={onLayout}>{rowH > 0 && <Runner width={rug} rowH={rowH} bands={bands} done={done} />}</View>
       </View>
     </View>
   );
 }
 
 function Summary({ e }: { e: Ended }) {
-  const t = useTheme();
   const { logs, tasks, setEnded, toggleTask } = useStore();
-  const width = useCloth(500);
+  const { rug } = useSizes();
+  const { rowH, onLayout } = useRows();
   const day = logDay(e.at);
   const task = tasks.find((x) => x.id === e.taskId);
   const open = !!task && !task.done.includes(day);
@@ -201,18 +233,18 @@ function Summary({ e }: { e: Ended }) {
   const bands: Band[] = useMemo(() => {
     const all = same.reduce((n, l) => n + l.ms, 0) || 1;
     const rows = Math.min(MAX_ROWS, Math.max(6, Math.round(all / MIN / ROW_MIN)));
-    return same.map((l) => ({ rows: Math.max(1, Math.round((l.ms / all) * rows)), color: t.kind[l.kind] }));
+    return same.map((l) => ({ rows: Math.max(1, Math.round((l.ms / all) * rows)), kind: l.kind }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [logs, day, t]);
+  }, [logs, day]);
   return (
     <View style={{ flex: 1 }}>
       <Head title={e.full ? 'Oturum bitti' : 'Oturumu bitirdin'} />
-      <View style={[styles.body, { alignItems: 'stretch' }]}>
-        <T size="l">{e.title === 'Odak' ? '' : `${e.title}: `}<T size="l" w="b">{dur(min)}</T> odaklandın.</T>
-        <T soft style={{ marginTop: 4 }}>{same.length > 1 ? `Bugün ${same.length} oturumda toplam ${dur(sum)}.` : 'Bugünün ilk kuşağı dokundu.'}</T>
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><Cloth width={width} bands={bands} done={99} /></View>
-        <View style={{ gap: 10, marginBottom: 14 }}>
-          {open && <Btn icon="tamam" text="İş bitti, işaretle" onPress={() => { buzz('done'); toggleTask(task.id, day); setEnded(null); router.navigate('/'); }} />}
+      <View style={styles.body}>
+        <Serif size={22}>{e.title === 'Odak' ? '' : `${e.title}: `}{dur(min)} odaklandın.</Serif>
+        <T soft style={{ marginTop: 6 }}>{same.length > 1 ? `Bugün ${same.length} oturumda toplam ${dur(sum)}.` : 'Bugünün ilk kuşağı dokundu.'}</T>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-end', marginVertical: 16 }} onLayout={onLayout}>{rowH > 0 && <Runner width={rug} rowH={rowH} bands={bands} done={99} />}</View>
+        <View style={{ marginBottom: 14 }}>
+          {open && <Btn text="İş bitti, işaretle" onPress={() => { buzz('done'); toggleTask(task.id, day); setEnded(null); router.navigate('/'); }} />}
           <Btn quiet={open} text={open ? 'İş daha sürüyor' : 'Tamam'} onPress={() => setEnded(null)} />
         </View>
       </View>
@@ -220,10 +252,15 @@ function Summary({ e }: { e: Ended }) {
   );
 }
 const styles = StyleSheet.create({
-  body: { flex: 1, paddingHorizontal: PAD, alignItems: 'center' },
-  what: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderRadius: 6 },
-  opt: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  pull: { flexDirection: 'row', gap: 6, alignItems: 'center', paddingTop: 8 },
-  presets: { flexDirection: 'row', gap: 8, marginBottom: 14, flexWrap: 'wrap', justifyContent: 'center' },
-  controls: { flexDirection: 'row', alignSelf: 'stretch', gap: 10, marginTop: 10 },
+  body: { flex: 1, paddingHorizontal: PAD },
+  what: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, borderTopWidth: 1, borderBottomWidth: 1 },
+  opt: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1 },
+  set: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
+  loom: { flex: 1, flexDirection: 'row', marginTop: 10 },
+  preset: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pull: { flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', height: 26 },
+  side: { flex: 1, justifyContent: 'space-between' },
+  turns: { gap: 14, marginTop: 20 },
+  turn: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  eyes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14, maxWidth: 110 },
 });

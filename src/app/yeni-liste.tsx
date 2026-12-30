@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { ListStyle } from '../lib/types';
 import { useStore } from '../store';
-import { FONT, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import { Icon, type IconName } from '../ui/Icon';
-import { Btn, T } from '../ui/kit';
+import { Eye } from '../ui/Kilim';
+import { Btn, Field, T } from '../ui/kit';
 import { Sheet } from '../ui/Sheet';
 
 const STYLES: [ListStyle, IconName, string, string][] = [
@@ -25,15 +26,15 @@ export default function NewList() {
   };
   return (
     <Sheet title="Yeni liste" footer={<Btn text="Aç" onPress={save} style={{ flex: 1 }} />}>
-      <TextInput autoFocus value={name} onChangeText={setName} onSubmitEditing={save} placeholder="Listenin adı" placeholderTextColor={t.soft} accessibilityLabel="Listenin adı"
-        style={[styles.input, { color: t.ink, backgroundColor: t.panel }]} />
-      <View style={{ gap: 8, marginTop: 14 }}>
-        {STYLES.map(([k, icon, title, about]) => {
+      <Field autoFocus value={name} onChangeText={setName} onSubmitEditing={save} placeholder="Listenin adı" accessibilityLabel="Listenin adı" />
+      <View style={{ marginTop: 8 }} accessibilityRole="radiogroup">
+        {STYLES.map(([k, icon, title, about], i) => {
           const on = k === style;
           return (
-            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setStyle(k)} style={[styles.opt, { backgroundColor: on ? t.ink : t.panel }]}>
-              <Icon name={icon} color={on ? t.bg : t.ink} />
-              <View style={{ flex: 1 }}><T w="s" color={on ? t.bg : t.ink}>{title}</T><T size="s" color={on ? t.bg : t.soft}>{about}</T></View>
+            <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setStyle(k)} style={[styles.opt, { borderColor: t.line }, i === STYLES.length - 1 && { borderBottomWidth: 0 }]}>
+              <Icon name={icon} size={22} weight={1.6} color={on ? t.ink : t.soft} />
+              <View style={{ flex: 1 }}><T w={on ? 's' : 'm'}>{title}</T><T size="s" soft>{about}</T></View>
+              <Eye size={20} ratio={on ? 1 : 0} color={on ? t.kind.beden : t.soft} />
             </Pressable>
           );
         })}
@@ -42,6 +43,5 @@ export default function NewList() {
   );
 }
 const styles = StyleSheet.create({
-  input: { minHeight: 54, borderRadius: 4, paddingHorizontal: 14, fontFamily: FONT.m, fontSize: 18 },
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingHorizontal: 14, borderRadius: 4 },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, borderBottomWidth: 1 },
 });

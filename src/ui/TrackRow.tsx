@@ -20,16 +20,16 @@ export const TrackRow = memo(function TrackRow({ list, item, day, onLong }: { li
   };
   return (
     <View style={[styles.row, { borderColor: t.line }]}>
-      <Pressable style={{ flex: 1, paddingVertical: 8 }} onLongPress={onLong} disabled={!onLong} accessibilityHint={onLong ? 'Silmek için basılı tut' : undefined}>
-        <T w="m" numberOfLines={2}>{item.name}</T>
+      <Pressable style={styles.name} onLongPress={onLong} disabled={!onLong} accessibilityHint={onLong ? 'Silmek için basılı tut' : undefined}>
+        <T w="m" numberOfLines={1} style={{ flex: 1 }}>{item.name}</T>
         <T size="xs" soft>{n > 1 ? `${n} gündür sürüyor` : list.name}</T>
       </Pressable>
-      <View style={{ flexDirection: 'row' }}>
+      <View style={styles.week}>
         {lastDays(day, 7).map((d) => (
           <Pressable key={d} accessibilityRole="checkbox" accessibilityState={{ checked: item.days.includes(d) }} accessibilityLabel={`${item.name}, ${dayName(d, day)}`}
             onPress={() => toggle(d)} style={styles.cell}>
-            <Eye size={20} ratio={item.days.includes(d) ? 1 : 0} color={t.kind.ev} line={d === day ? t.ink : t.line} />
-            <T size="xs" soft={d !== day} w={d === day ? 's' : 'r'} style={{ fontSize: 11, lineHeight: 14 }}>{DAYS2[weekday(d)]}</T>
+            <Eye size={23} ratio={item.days.includes(d) ? 1 : 0} color={t.kind.ev} line={d === day ? t.ink : t.soft} />
+            <T size="xs" soft={d !== day} w={d === day ? 's' : 'r'}>{DAYS2[weekday(d)]}</T>
           </Pressable>
         ))}
       </View>
@@ -37,6 +37,8 @@ export const TrackRow = memo(function TrackRow({ list, item, day, onLong }: { li
   );
 });
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 62, borderBottomWidth: StyleSheet.hairlineWidth },
-  cell: { width: 28, height: 52, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  row: { borderBottomWidth: 1, paddingTop: 6, paddingBottom: 8 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 34 },
+  week: { flexDirection: 'row', marginHorizontal: -8 },
+  cell: { flex: 1, height: 50, alignItems: 'center', justifyContent: 'center', gap: 3 },
 });
