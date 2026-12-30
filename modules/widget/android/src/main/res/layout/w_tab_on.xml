@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_row" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginEnd="8dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:background="@drawable/w_tab_on">
+  <TextView android:id="@+id/w_text" style="@style/W.Fine" android:maxWidth="104dp" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/w_on_ink" />
+  <TextView android:id="@+id/w_count" style="@style/W.Fine" android:layout_marginStart="6dp" android:textSize="14sp" android:textColor="@color/w_on_ink" />
+</LinearLayout>

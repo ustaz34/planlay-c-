@@ -31,7 +31,8 @@ export type Log = { id: string; day: Day; at: number; ms: number; kind: Kind; ta
 
 export type ListStyle = 'shop' | 'todo' | 'track' | 'plain';
 export type ListItem = { id: string; name: string; cat: string; done: boolean; days: Day[] };
-export type List = { id: string; name: string; style: ListStyle; items: ListItem[] };
+/** cats: elle açılan bölümler; içi boşalınca da durur, silinince gider */
+export type List = { id: string; name: string; style: ListStyle; items: ListItem[]; cats?: string[] };
 
 export type Settings = {
   name: string;

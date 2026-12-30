@@ -1,0 +1,9 @@
+<!-- alt çizgi, dokununca hafif koyulur -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/w_line">
+  <item>
+    <layer-list>
+      <item android:gravity="bottom" android:height="1dp"><shape><solid android:color="@color/w_line" /></shape></item>
+    </layer-list>
+  </item>
+  <item android:id="@android:id/mask"><shape><solid android:color="#FF000000" /></shape></item>
+</ripple>

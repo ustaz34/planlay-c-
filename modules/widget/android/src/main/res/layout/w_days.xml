@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/W.Row" android:minHeight="32dp">
+  <TextView style="@style/W.Name" android:text="Son 7 gün" android:textSize="13sp" android:textColor="@color/w_soft" />
+  <TextView android:id="@+id/w_g0" style="@style/W.Fine" android:layout_width="24dp" android:gravity="center" android:textSize="12sp" />
+  <TextView android:id="@+id/w_g1" style="@style/W.Fine" android:layout_width="24dp" android:gravity="center" android:textSize="12sp" />
+  <TextView android:id="@+id/w_g2" style="@style/W.Fine" android:layout_width="24dp" android:gravity="center" android:textSize="12sp" />
+  <TextView android:id="@+id/w_g3" style="@style/W.Fine" android:layout_width="24dp" android:gravity="center" android:textSize="12sp" />
+  <TextView android:id="@+id/w_g4" style="@style/W.Fine" android:layout_width="24dp" android:gravity="center" android:textSize="12sp" />
+  <TextView android:id="@+id/w_g5" style="@style/W.Fine" android:layout_width="24dp" android:gravity="center" android:textSize="12sp" />
+  <TextView android:id="@+id/w_g6" style="@style/W.Fine" android:layout_width="46dp" android:gravity="center" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/w_ink" />
+</LinearLayout>

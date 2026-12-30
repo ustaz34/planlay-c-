@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useLiveSync } from '../live';
 import { useStore } from '../store';
 import { ThemeCtx, useThemeValue } from '../theme';
+import { useWidgetSync } from '../widget';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -26,6 +27,7 @@ export default function Root() {
   const [fonts, fontError] = useFonts({ FamiljenGrotesk_400Regular, FamiljenGrotesk_500Medium, FamiljenGrotesk_600SemiBold, FamiljenGrotesk_700Bold, Fraunces_300Light, Fraunces_400Regular, Fraunces_400Regular_Italic });
   const show = ready && (fonts || !!fontError);
   useLiveSync();
+  useWidgetSync();
   useEffect(() => { if (show) SplashScreen.hideAsync(); }, [show]);
   useEffect(() => { SystemUI.setBackgroundColorAsync(t.bg).catch(() => {}); }, [t.bg]);
   if (!show) return null;

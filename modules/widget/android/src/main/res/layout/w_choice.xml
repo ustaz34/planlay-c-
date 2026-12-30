@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_row" style="@style/W.Row" android:minHeight="44dp">
+  <ImageView android:id="@+id/w_icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginEnd="12dp" android:tint="@color/w_soft" />
+  <TextView android:id="@+id/w_text" style="@style/W.Name" android:maxLines="1" android:textStyle="normal" />
+  <TextView android:id="@+id/w_count" style="@style/W.Fine" android:textSize="15sp" />
+  <ImageView android:id="@+id/w_eye" android:layout_width="46dp" android:layout_height="match_parent" android:minHeight="44dp" android:scaleType="center" android:src="@drawable/w_pick_off" />
+  <ImageView android:id="@+id/w_del" style="@style/W.Key" android:layout_width="46dp" android:src="@drawable/w_trash" android:visibility="gone" />
+</LinearLayout>

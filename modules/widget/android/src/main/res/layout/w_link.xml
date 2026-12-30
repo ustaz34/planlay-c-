@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_row" style="@style/W.Row" android:minHeight="44dp">
+  <TextView android:id="@+id/w_text" style="@style/W.Name" android:maxLines="1" android:textColor="@color/w_soft" />
+  <ImageView android:id="@+id/w_more" style="@style/W.Key" android:layout_width="46dp" android:src="@drawable/w_add" />
+</LinearLayout>

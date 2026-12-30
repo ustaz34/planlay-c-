@@ -1,4 +1,4 @@
-import { groups, readItems } from '../lists';
+import { readItems } from '../lists';
 
 const item = (name: string, cat: string) => ({ id: name, name, cat, done: false, days: [] });
 test('etiket bölüm olur', () => expect(readItems('süt #mutfak', [], true)).toEqual([{ name: 'süt', cat: 'Mutfak' }]));
@@ -14,4 +14,3 @@ test('düz listede virgül ayırmaz, boş satır girmez', () => {
   expect(readItems('al, getir', [], false)).toHaveLength(1);
   expect(readItems(' , #x', [], true)).toEqual([]);
 });
-test('bölümsüzler sonda', () => expect(groups([item('a', ''), item('b', 'Z'), item('c', 'Ç')]).map((g) => g.cat)).toEqual(['Ç', 'Z', '']));

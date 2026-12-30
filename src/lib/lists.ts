@@ -1,5 +1,5 @@
 import { lower } from './parse';
-import type { ListItem } from './types';
+import type { List, ListItem, ListStyle } from './types';
 
 /** "süt, ekmek #mutfak": virgülle ayrılan her parça ayrı satır; # sözcüğü bölümü verir */
 export function readItems(text: string, old: ListItem[], byComma: boolean): Pick<ListItem, 'name' | 'cat'>[] {
@@ -15,12 +15,19 @@ export function readItems(text: string, old: ListItem[], byComma: boolean): Pick
     const raw = m?.[1] ?? only ?? last;
     // bölüm yazılmadıysa aynı ürünün önceki bölümü kullanılır
     const cat = raw || old.find((i) => lower(i.name) === lower(name))?.cat || '';
-    return { name, cat: cat ? cat[0].toLocaleUpperCase('tr-TR') + cat.slice(1) : '' };
+    return { name, cat: capital(cat) };
   }).filter((x) => x.name);
 }
 
-export function groups(items: ListItem[]): { cat: string; items: ListItem[] }[] {
-  const by = new Map<string, ListItem[]>();
-  for (const i of items) by.set(i.cat, [...(by.get(i.cat) ?? []), i]);
-  return [...by].map(([cat, list]) => ({ cat, items: list })).sort((a, b) => Number(!a.cat) - Number(!b.cat) || a.cat.localeCompare(b.cat, 'tr'));
+/** Listenin bölümleri: elle açılanlar ve satırlarda geçenler */
+export const catsOf = (l: Pick<List, 'cats' | 'items'>): string[] => [...new Set([...(l.cats ?? []), ...l.items.map((i) => i.cat)])].filter(Boolean);
+
+/** Bölümsüz satırlar başta, sonra bölümler açılış sırasıyla; widget'taki sıranın aynısı. Boş bölümler de gelir. */
+export function groups(items: ListItem[], cats: string[]): { cat: string; items: ListItem[] }[] {
+  return ['', ...cats].map((cat) => ({ cat, items: items.filter((i) => i.cat === cat) })).filter((g) => g.cat || g.items.length);
 }
+export const capital = (s: string) => (s ? s[0].toLocaleUpperCase('tr-TR') + s.slice(1) : '');
+
+export const STYLE_NAME: Record<ListStyle, string> = { shop: 'Alışveriş', todo: 'Yapılacaklar', track: 'Takip', plain: 'Düz liste' };
+/** Tarz değişince, adı elle verilmemiş liste yeni tarzın adını alır */
+export const restyle = (l: List, style: ListStyle): Pick<List, 'style' | 'name'> => ({ style, name: Object.values(STYLE_NAME).includes(l.name) ? STYLE_NAME[style] : l.name });

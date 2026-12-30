@@ -1,0 +1,31 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.planlay.widget'
+version = '0.1.0'
+
+android {
+  namespace "com.planlay.widget"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+  testOptions {
+    unitTests.includeAndroidResources = true
+  }
+}
+
+dependencies {
+  implementation 'androidx.core:core:1.17.0'
+  // Android 12'den eski sürümde kaydırılan liste için uyum katmanı
+  implementation 'androidx.core:core-remoteviews:1.1.0'
+
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'androidx.test:core:1.6.1'
+  testImplementation 'org.robolectric:robolectric:4.18.1'
+}

@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_row" style="@style/W.Row" android:minHeight="44dp">
+  <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"><ImageView android:id="@+id/w_serif" style="@style/W.Serif" android:tint="@color/w_red" /></FrameLayout>
+  <ImageView android:id="@+id/w_del" style="@style/W.Key" android:src="@drawable/w_x" android:visibility="gone" />
+  <ImageView android:id="@+id/w_more" style="@style/W.Key" android:layout_width="46dp" android:src="@drawable/w_add" />
+</LinearLayout>

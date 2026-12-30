@@ -1,0 +1,30 @@
+{
+  "lists": [
+    { "id": "a", "name": "Alışveriş", "style": "shop", "items": [
+      { "id": "1", "name": "Süt", "cat": "Mutfak", "done": false, "days": [] },
+      { "id": "2", "name": "Sabun", "cat": "Banyo", "done": true, "days": [] },
+      { "id": "3", "name": "Pil", "cat": "", "done": true, "days": [] } ] },
+    { "id": "b", "name": "Alışkanlıklar", "style": "track", "cats": ["Sabah"], "items": [
+      { "id": "4", "name": "Su iç", "cat": "", "done": false, "days": ["2026-12-28", "2026-12-29"] } ] },
+    { "id": "c", "name": "Notlar", "style": "plain", "items": [] }
+  ],
+  "ops": [
+    { "seq": 1, "t": "done", "list": "a", "item": "1", "on": true },
+    { "seq": 2, "t": "day", "list": "b", "item": "4", "day": "2026-12-30", "on": true },
+    { "seq": 3, "t": "day", "list": "b", "item": "4", "day": "2026-12-28", "on": false },
+    { "seq": 4, "t": "done", "list": "a", "item": "3", "on": false },
+    { "seq": 5, "t": "clear", "list": "a", "items": ["2", "3"] },
+    { "seq": 6, "t": "drop", "list": "a", "item": "3" },
+    { "seq": 7, "t": "dropCat", "list": "a", "cat": "Mutfak" },
+    { "seq": 8, "t": "dropCat", "list": "b", "cat": "Sabah" },
+    { "seq": 9, "t": "style", "list": "a", "style": "todo", "name": "Yapılacaklar" },
+    { "seq": 10, "t": "done", "list": "yok", "item": "1", "on": true },
+    { "seq": 11, "t": "dropList", "list": "c" }
+  ],
+  "result": [
+    { "id": "a", "name": "Yapılacaklar", "style": "todo", "cats": ["Mutfak", "Banyo"], "items": [
+      { "id": "1", "name": "Süt", "cat": "Mutfak", "done": true, "days": [] } ] },
+    { "id": "b", "name": "Alışkanlıklar", "style": "track", "cats": [], "items": [
+      { "id": "4", "name": "Su iç", "cat": "", "done": false, "days": ["2026-12-29", "2026-12-30"] } ] }
+  ]
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- src/theme.ts LIGHT ile aynı değerler; tam beyaz yok -->
+<resources>
+  <color name="w_bg">#F3EADA</color>
+  <color name="w_panel">#F9F2E5</color>
+  <color name="w_line">#D6C7AC</color>
+  <color name="w_ink">#2B1D18</color>
+  <color name="w_soft">#69594E</color>
+  <color name="w_on_ink">#FAF3E5</color>
+  <color name="w_red">#9A2B20</color>
+  <color name="w_green">#5A6636</color>
+</resources>

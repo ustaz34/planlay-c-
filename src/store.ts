@@ -22,6 +22,8 @@ type Store = State & {
   ready: boolean;
   /** Yalnız canlı bildirim modülü olmayan yerde (web, iOS) burada tutulur */
   session: Session | null;
+  /** Ana ekran widget'ından işlenen son değişikliğin sırası; listelerle birlikte saklanır */
+  widgetSeq: number;
   /** Gizlenen öneriler */
   hidden: string[];
   undo: Undo | null;
@@ -60,7 +62,7 @@ export const useStore = create<Store>()(persist((set, get) => {
 
   return {
     tasks: [], goals: [], logs: [], lists: [], settings: DEFAULTS,
-    ready: false, session: null, hidden: [], undo: null, ended: null,
+    ready: false, session: null, widgetSeq: 0, hidden: [], undo: null, ended: null,
 
     addTask: (t) => {
       const id = uid();
@@ -140,7 +142,7 @@ export const useStore = create<Store>()(persist((set, get) => {
   name: 'planlay',
   version: 1,
   storage: createJSONStorage(() => AsyncStorage),
-  partialize: (s) => ({ tasks: s.tasks, goals: s.goals, logs: s.logs, lists: s.lists, settings: s.settings, session: s.session, hidden: s.hidden }),
+  partialize: (s) => ({ tasks: s.tasks, goals: s.goals, logs: s.logs, lists: s.lists, settings: s.settings, session: s.session, widgetSeq: s.widgetSeq, hidden: s.hidden }),
   // sonradan eklenen ayarlar eski kayıtta eksik kalmasın
   merge: (saved, now) => {
     const p = (saved ?? {}) as Partial<Store>;

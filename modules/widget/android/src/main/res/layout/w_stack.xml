@@ -1,0 +1,19 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:background="@drawable/w_root" android:clipToOutline="true" android:baselineAligned="false">
+  <FrameLayout android:layout_width="@dimen/w_edge" android:layout_height="match_parent" android:background="@drawable/w_edge" />
+  <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingStart="@dimen/w_pad" android:paddingEnd="12dp" android:paddingTop="8dp" android:gravity="center_vertical">
+      <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+    <LinearLayout android:id="@+id/w_lists" android:layout_width="wrap_content" android:layout_height="34dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingEnd="8dp" android:background="@drawable/w_press">
+      <TextView android:id="@+id/w_title" style="@style/W.Fine" android:textSize="15sp" />
+      <ImageView android:id="@+id/w_caret" android:layout_width="12dp" android:layout_height="12dp" android:layout_marginStart="6dp" android:src="@drawable/w_down" android:tint="@color/w_soft" />
+    </LinearLayout>
+      <ImageView android:id="@+id/w_hero" style="@style/W.Serif" />
+      </LinearLayout>
+      <ImageView android:id="@+id/w_plus" android:layout_width="48dp" android:layout_height="48dp"  android:background="@drawable/w_main" android:scaleType="center" android:src="@drawable/w_add" android:tint="@color/w_on_ink" android:contentDescription="Yeni satır" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_tabs" android:layout_width="match_parent" android:layout_height="40dp" android:orientation="horizontal" android:layout_marginTop="10dp" android:paddingStart="@dimen/w_pad" android:visibility="gone" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp" android:layout_marginStart="@dimen/w_pad" android:layout_marginEnd="12dp" android:layout_marginBottom="8dp">
+      <include layout="@layout/w_body" />
+    </FrameLayout>
+  </LinearLayout>
+</LinearLayout>

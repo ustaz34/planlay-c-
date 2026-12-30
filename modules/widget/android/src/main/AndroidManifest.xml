@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+  <application>
+    <receiver android:name=".ListWidget" android:exported="false" android:label="@string/w_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_info" />
+    </receiver>
+    <!-- widget eklenirken ve sonradan yeniden ayarlanırken hangi liste sorusu -->
+    <activity android:name=".PickActivity" android:exported="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/WPick">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+    </activity>
+  </application>
+</manifest>

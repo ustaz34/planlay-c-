@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:background="@drawable/w_root" android:clipToOutline="true" android:baselineAligned="false">
+  <FrameLayout android:layout_width="@dimen/w_edge" android:layout_height="match_parent" android:background="@drawable/w_edge" />
+  <TextView android:id="@+id/w_note" style="@style/W.Name" android:layout_height="match_parent" android:gravity="center_vertical" android:padding="12dp" android:textColor="@color/w_soft" android:maxLines="4" android:text="Planlay’i bir kez aç, listelerin buraya gelsin." />
+</LinearLayout>

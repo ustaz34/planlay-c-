@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp">
+  <ImageView android:id="@+id/w_serif" style="@style/W.Serif" />
+  <TextView android:id="@+id/w_text" style="@style/W.Fine" android:layout_marginTop="2dp" android:maxLines="2" />
+</LinearLayout>

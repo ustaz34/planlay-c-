@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="w_name">Liste</string>
+  <string name="w_about">Bir listeni ana ekranda gösterir; satırlar oradan işaretlenir.</string>
+  <style name="WPick" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/w_bg</item>
+    <item name="android:statusBarColor">@color/w_bg</item>
+    <item name="android:navigationBarColor">@color/w_bg</item>
+    <item name="android:colorControlHighlight">@color/w_line</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+</resources>

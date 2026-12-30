@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget'ın görünüşü burada ve w_*.xml yerleşimlerinde durur; ölçü seçimi Render.kt'de -->
+<resources>
+  <dimen name="w_radius">4dp</dimen>
+  <dimen name="w_edge">16dp</dimen>
+  <dimen name="w_edge_thin">12dp</dimen>
+  <dimen name="w_pad">14dp</dimen>
+
+  <style name="W" />
+  <style name="W.Name">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:textColor">@color/w_ink</item>
+    <item name="android:maxLines">2</item>
+    <item name="android:ellipsize">end</item>
+  </style>
+  <style name="W.Fine">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:textSize">13sp</item>
+    <item name="android:textColor">@color/w_soft</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:ellipsize">end</item>
+  </style>
+  <!-- satır sonundaki simge düğmesi -->
+  <style name="W.Key">
+    <item name="android:layout_width">40dp</item>
+    <item name="android:layout_height">match_parent</item>
+    <item name="android:minHeight">44dp</item>
+    <item name="android:scaleType">center</item>
+    <item name="android:tint">@color/w_soft</item>
+  </style>
+  <!-- kitap harfiyle çizilmiş yazı: saydam resim, renk buradan -->
+  <style name="W.Serif">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:scaleType">fitStart</item>
+    <item name="android:adjustViewBounds">true</item>
+    <item name="android:tint">@color/w_ink</item>
+  </style>
+  <style name="W.Row">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:orientation">horizontal</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:minHeight">46dp</item>
+    <item name="android:paddingStart">12dp</item>
+    <item name="android:background">@drawable/w_row</item>
+    <item name="android:baselineAligned">false</item>
+  </style>
+</resources>

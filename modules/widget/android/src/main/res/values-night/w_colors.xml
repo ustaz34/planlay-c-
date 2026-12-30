@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- src/theme.ts DARK ile aynı değerler -->
+<resources>
+  <color name="w_bg">#1C1512</color>
+  <color name="w_panel">#271E19</color>
+  <color name="w_line">#453830</color>
+  <color name="w_ink">#F0E5D4</color>
+  <color name="w_soft">#B5A292</color>
+  <color name="w_on_ink">#1C1512</color>
+  <color name="w_red">#E98876</color>
+  <color name="w_green">#A3B476</color>
+</resources>
