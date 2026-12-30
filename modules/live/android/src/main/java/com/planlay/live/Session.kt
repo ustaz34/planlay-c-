@@ -12,8 +12,8 @@ class Session(val json: JSONObject) {
   class Seg(val focus: Boolean, val ms: Long)
 
   val title: String get() = json.optString("title", "Odak")
-  val color: String get() = json.optString("color", "#D3214B")
-  val restColor: String get() = json.optString("restColor", "#0E8A6A")
+  val color: String get() = json.optString("color", "#9A2B20")
+  val restColor: String get() = json.optString("restColor", "#5A6636")
   val running: Boolean get() = json.optLong("since") > 0
   var hidden: Boolean
     get() = json.optBoolean("hidden")

@@ -8,6 +8,9 @@ import { Border } from './Kilim';
 
 const ScrollY = createContext<SharedValue<number> | null>(null);
 
+/** Açık sayfanın kaydırması */
+export const usePageScroll = () => useContext(ScrollY)!;
+
 /** Kenar bordürünün eni; dar telefonda yazıya yer kalsın diye incelir */
 export const useEdge = () => (useWindowDimensions().width < 350 ? 20 : 26);
 /** Bordürün yanında kalan sayfa eni */

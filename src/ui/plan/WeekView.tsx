@@ -1,22 +1,18 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { weekSum } from '../../lib/assistant';
 import { DAYS2, dayName, dur, fromDay, weekday, weekOf, type Day } from '../../lib/dates';
+import { WEEK, weekSpan } from '../../lib/grid';
 import { itemsOf } from '../../lib/plan';
 import { useStore } from '../../store';
 import { useTheme } from '../../theme';
 import { Serif, T } from '../kit';
 
-const H = 300;
 /** Yedi dikey şerit: bloklar saate göre yerinde, boyları süreyle orantılı */
 export function WeekView({ day, now, onDay }: { day: Day; now: { day: Day; min: number }; onDay: (d: Day) => void }) {
   const t = useTheme();
   const s = useStore();
-  const { dayStart, dayEnd } = s.settings;
   const days = weekOf(day).map((d) => ({ d, items: itemsOf(s.tasks, d) }));
-  const timed = days.flatMap((x) => x.items.filter((i) => i.start !== null));
-  const from = Math.min(dayStart, ...timed.map((i) => i.start!));
-  const to = Math.max(dayEnd, ...timed.map((i) => i.end!));
-  const y = (m: number) => ((m - from) / (to - from)) * H;
+  const { from, to, y } = weekSpan(days.flatMap((x) => x.items), s.settings);
   const sum = weekSum(s, day);
   return (
     <View>
@@ -52,7 +48,7 @@ export function WeekView({ day, now, onDay }: { day: Day; now: { day: Day; min: 
   );
 }
 const styles = StyleSheet.create({
-  top: { alignItems: 'center', paddingVertical: 6, borderBottomWidth: 2 },
-  lane: { height: H, borderLeftWidth: 1, overflow: 'hidden' },
+  top: { alignItems: 'center', height: WEEK.top, paddingTop: 6, borderBottomWidth: 2 },
+  lane: { height: WEEK.lane, borderLeftWidth: 1, overflow: 'hidden' },
   loose: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, paddingTop: 8, minHeight: 26, justifyContent: 'center' },
 });

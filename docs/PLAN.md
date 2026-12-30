@@ -4,7 +4,7 @@ Kişisel asistan gibi davranan günlük, haftalık, aylık ve yıllık planlayı
 Çıkış noktası liste widget'ıydı (alışveriş, yapılacaklar, takip, düz liste); tasarım ona bağlı değil.
 
 Durum işaretleri: `[x]` yazıldı ve denendi, `[~]` yazıldı ama gerçek telefonda denenmedi, `[ ]` yapılacak.
-Ekranlar web çıktısında, dokunma ve sürüklemeyle denendi. Bildirim modülü Robolectric ile (Android 9 ve 16) denendi.
+Ekranlar web çıktısında, dokunma ve sürüklemeyle denendi. Bildirim ve widget modülleri Robolectric ile (Android 9 ve 16) denendi.
 İkisi de telefonda henüz denenmedi; titreşim, klavye, canlı bildirimin görünüşü ve pil tasarrufu ancak orada görülür.
 
 ## Ana fikir: zaman dokunan bir kilimdir
@@ -14,24 +14,31 @@ Her gün bir ilmek, her yıl bir kilim. Benzetme görselde kalır; düğmelerde 
 İlham: Blockit (Google Play, com.hypenet.focused). Alınan his: fiziksel kadran, blok rakamlar, kaydırarak başlatma,
 günlerin birikmesi. Alınmayan: gri-turuncu renkleri, piksel rakamları ve kule. Bunların yerine kilim dili var.
 
-- **Rakamlar:** 5x7 ızgarada kare ve yarım üçgenlerden kilim rakamları. Rakam değişince satırları mekik gibi sağdan soldan girer.
-- **Renkler:** açık zemin `#E7E9F2`, çivit `#23266B` / `#1B1D4D`, kökboya `#D3214B`, safran `#F2B705`, yeşil `#0E8A6A`, mavi `#5B8DEF`. Koyu temada zemin `#11122B`, panel `#1C1E42`.
-- **Yazı tipi:** Familjen Grotesk.
+**Tasarım: İnce dokuma** (30 Aralık 2026'da üç yön arasından seçildi). Sayfa bir kitap sayfası, kilim onun kenarı.
+
+- **Bordür:** her sayfanın solunda ince dokuma şerit; sayfayla birlikte kayar. Desenler `src/lib/motif.ts`, çizimler `src/ui/Kilim.tsx`.
+- **Yazı:** başlık, cümle ve saat Fraunces; gerisi Familjen Grotesk. Fraunces'in rakamları eşit enli olmadığından saatte her rakam kendi kutusunda durur.
+- **Renkler:** `src/theme.ts`. Zemin sıcak kırık beyaz `#F3EADA`, koyu temada kahve siyahı `#1C1512`; tam beyaz kullanılmaz. Vurgu kökboya. Koyu temada dokuma iplikleri kısıktır, kenar parlamaz.
+- **Düğmeler:** dolu düğme ekranda bir tanedir, öbürleri altı çizili yazıdır; dokunma alanı en az 48.
+- **Türler:** 11 hazır tür; kullanıcı ekler, düzenler, siler (`src/lib/kinds.ts`, `/tur`). Tür = ad + 12 iplik renginden biri + 9 motiften biri. Renkler birbirine yaklaşınca motif ayırır. Silinen türün işleri, hedefleri ve kayıtları seçilen türe geçer, geri alınabilir.
 
 ## Ekranlar
 
 Alt çubuk: Bugün, Plan, Odak, Listeler ve ekleme düğmesi. Rotalar `src/app/` altında (Expo Router).
 
 - [x] **Bugün:** asistanın cümlesi, şimdiki iş, öneriler, günün kalanı, sepet (tarihsiz işler), takip listelerinin bugünkü satırları.
-- [x] **Plan**, dört yakınlık arasında geçişli:
+- [x] **Plan**, dört yakınlık. İki parmakla kısıp açınca parmağı izleyen geçişle (sütun güne, satır haftaya, ilmek ay gözüne açılır), sekme ya da dokunuşla aynı geçişle:
   - Gün: saat çizgisi, süreyle orantılı bloklar, basılı tutup sürükleyerek taşıma (15 dk adım). Boş saate dokununca o saate iş eklenir.
   - Hafta: 7 dikey şerit; güne dokununca o güne yaklaşır. Haftanın hedefleri.
   - Ay: her gün bir göz; baskın türün rengi, bitirme oranı kadar dolu. Ayın hedefleri.
   - Yıl: 12 satır (ay) x 31 sütun (gün) kilim; gelecek günler çıplak iplik. Yılın hedefleri.
-- [x] **Odak:** süre, kumaşı aşağı çekerek kurulur (her sıra 5 dk, titreşimli). Mekik kaydırılarak başlatılır.
-  Oturum ilerledikçe kilim sıra sıra dokunur. Hazır ayarlar: 25/5 x4 (ayarlardan değişir), 50/10 x2, tek 15, serbest. Bitişte özet.
+- [x] **Odak:** tek ana ayar bir turun süresidir; sayı da kumaş da onu gösterir. Kumaşın kenarı çekilir ya da − + ile ayarlanır, tur ve mola ayrı durur ve bozulmaz.
+  Tezgâhın boyu sabit süredir (60 dk, uzun turda 120), kenar parmağın altında kalır. Başlamadan önce kumaş soluktur; başlayınca her dakika bir sıra dokunur, ardından mola kuşağı gelir.
+  Hazır ayarlar: 25/5 x4 (ayarlardan değişir), 50/10 x2, tek 15, işin süresi kadar. Bitişte özet.
 - [x] **Listeler:** dört tarz (alışveriş, yapılacaklar, takip, düz). "süt, ekmek #mutfak" yazınca bölüme girer; aynı ürünün bölümü hatırlanır. Takip son 7 günü gösterir.
-- [x] **Ekleme penceresi:** cümle yazılır, anlaşılan gün, saat, süre ve tür anında gösterilir ve düzeltilebilir. Çakışan iş söylenir.
+- [x] **Ekleme penceresi:** cümle yazılır, anlaşılan gün, saat, süre tür ve tekrar anında gösterilir ve aynı ekranda düzeltilir. Çakışan iş söylenir.
+- [x] **Tekrar** (`src/lib/repeat.ts`): N günde, haftada, ayda, yılda bir; haftanın birden çok günü; ayın günü ya da "ilk pazartesi"; bitiş yok, tarihle ya da sayıyla. Cümleden okunur ("iki günde bir", "her ayın 5'i") ya da elle kurulur, düz cümleyle geri söylenir. 31 çekmeyen ayda son güne düşer.
+- [~] **Ana ekran widget'ı** (`modules/widget`, `src/widget.ts`): Listeler ile ortak veri, dört tarz, altı boy; Robolectric ile denendi.
 - [x] **Ayarlar ve ilk açılış:** ad, gün başı ve sonu, pomodoro süreleri, özet saatleri, tema, bildirim izni.
 
 ## Asistan
@@ -64,13 +71,14 @@ Kararlar:
 ## Teknik
 
 Expo SDK 58, React Native 0.88, TypeScript. Kurulu: Expo Router, Reanimated, Gesture Handler, SVG, AsyncStorage, Zustand.
-Veriler yalnız telefonda durur (AsyncStorage, `src/store.ts`).
+Veriler yalnız telefonda durur (AsyncStorage, `src/store.ts`). Kayıt biçimi sürümlüdür; 1.0.0 kayıtlarını `src/lib/migrate.ts` taşır.
+Plan görünümleri ile geçiş sahneleri aynı ölçüleri kullanır (`src/lib/grid.ts`); biri değişirse öbürü de değişir.
 `android/` klasörü üretilir (`npx expo prebuild -p android`), repoya girmez.
 Denetim: `npm run typecheck`, `npm run lint`, `npm test`. Kotlin testleri: `android/` içinde `./gradlew :live:testDebugUnitTest` (test Java 21 ister).
 
 ## Logo
 
-P harfi; karnında basamaklı kilim gözü, sapında mekik ucu. Rakamlarla aynı ızgara dili. `design/logo.js` bütün simgeleri üretir;
+P harfi; karnında basamaklı kilim gözü, sapında mekik ucu. Şekli 1.0.0'dan beri aynı, renkleri İnce dokuma ipliklerinden. `design/logo.js` bütün simgeleri üretir;
 denenen öbür üç yön de aynı dosyada durur.
 
 ## Bilinen sorunlar

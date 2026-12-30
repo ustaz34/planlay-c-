@@ -1,7 +1,8 @@
 // Planlay işaretleri. node design/logo.js <klasör> ile SVG üretir; PNG'ler bu SVG'lerden alınır.
-// Izgara dili src/lib/kilim.ts ile aynı: # dolu kare, a ◤ b ◥ c ◣ d ◢, S vurgu, R kökboya.
+// Izgara dili src/lib/motif.ts ile aynı: # dolu kare, a ◤ b ◥ c ◣ d ◢, S vurgu, R kökboya.
 const TRI = { a: 'h1l-1 1z', b: 'h1v1z', c: 'v1h1z', d: 'm1 0v1h-1z' };
-const INK = '#F7F8FC', SAF = '#F2B705', KOK = '#D3214B', CIV = '#23266B', YES = '#0E8A6A';
+// renkler src/theme.ts ile aynı iplikler; şekil değişmez
+const INK = '#F6ECD8', SAF = '#DDA648', KOK = '#9A2B20', CIV = '#2B3A67', YES = '#5A6636';
 
 const MARKS = {
   // P harfi: karnı basamaklı kilim gözü, sapı mekik ucu

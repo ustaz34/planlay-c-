@@ -4,18 +4,17 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { clock, dur, type Day } from '../../lib/dates';
-import { columns, itemsOf } from '../../lib/plan';
+import { DAY, daySpan, PX } from '../../lib/grid';
+import { itemsOf } from '../../lib/plan';
 import type { Item } from '../../lib/types';
 import { useStore } from '../../store';
 import { PAD, useTheme } from '../../theme';
 import { Icon } from '../Icon';
 import { Border, KindEye } from '../Kilim';
 import { Btn, buzz, Serif, T } from '../kit';
-import { Scroll } from '../Page';
+import { PlanScroll } from './Zoom';
 
-const HOUR = 68;
-const PX = HOUR / 60;
-const LEFT = 48;
+const { hour: HOUR, left: LEFT } = DAY;
 const BAND = 13;
 const SNAP = 15;
 
@@ -33,7 +32,7 @@ function Block({ item, col, cols, top0, width, min }: { item: Item; col: number;
 
   // basılı tutup sürükleyince 15 dakikalık adımlarla taşınır
   const pan = usePanGesture({
-    activateAfterLongPress: 260,
+    activateAfterLongPress: 260, maxPointers: 1,
     runOnJS: true,
     onActivate: () => { buzz('grab'); snapped.current = task.start!; setAt(task.start!); },
     onUpdate: (e) => {
@@ -71,19 +70,16 @@ function Block({ item, col, cols, top0, width, min }: { item: Item; col: number;
   );
 }
 
-export function DayView({ day, now, onPlan }: { day: Day; now: { day: Day; min: number }; onPlan?: () => void }) {
+export function DayView({ day, now, H, onPlan }: { day: Day; now: { day: Day; min: number }; H: number; onPlan?: () => void }) {
   const t = useTheme();
   const tasks = useStore((s) => s.tasks);
-  const { dayStart, dayEnd } = useStore((s) => s.settings);
+  const settings = useStore((s) => s.settings);
+  const { dayStart, dayEnd } = settings;
   const [width, setWidth] = useState(0);
   const items = useMemo(() => itemsOf(tasks, day), [tasks, day]);
-  const cols = useMemo(() => columns(items), [items]);
   const loose = items.filter((i) => i.start === null);
   const isToday = day === now.day;
-  // gün sınırlarının dışına konmuş iş varsa çizgi ona kadar uzar
-  const first = Math.floor(Math.min(dayStart - 30, ...cols.map((c) => c.item.start!), isToday ? now.min : 1440) / 60) * 60;
-  const top0 = Math.max(0, first);
-  const end = Math.min(1440, Math.ceil(Math.max(dayEnd + 30, ...cols.map((c) => c.item.end!), isToday ? now.min + 30 : 0) / 60) * 60);
+  const { cols, top0, end, scroll: open } = useMemo(() => daySpan(items, settings, isToday ? now.min : null, H), [items, settings, isToday, now.min, H]);
   const hours = Array.from({ length: (end - top0) / 60 + 1 }, (_, i) => top0 / 60 + i);
   const scroll = useRef<Animated.ScrollView>(null);
   const placed = useRef(false);
@@ -103,12 +99,12 @@ export function DayView({ day, now, onPlan }: { day: Day; now: { day: Day; min: 
           </ScrollView>
         </View>
       )}
-      <Scroll ref={scroll} contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: 10, paddingBottom: 80 }}>
+      <PlanScroll ref={scroll} contentContainerStyle={{ paddingHorizontal: PAD, paddingTop: DAY.top, paddingBottom: DAY.foot }}>
         {!items.length && <Serif italic size={17} color={t.soft} style={{ marginTop: 4, marginBottom: 20 }}>Bu gün boş. İş eklemek için bir saate dokun.</Serif>}
         <View style={{ height: (end - top0) * PX }} onLayout={(e) => {
           setWidth(e.nativeEvent.layout.width - LEFT);
           // açılışta şimdiki saat görünür yere gelir
-          if (!placed.current && isToday) scroll.current?.scrollTo({ y: Math.max(0, (now.min - top0 - 90) * PX), animated: false });
+          if (!placed.current && isToday) scroll.current?.scrollTo({ y: open, animated: false });
           placed.current = true;
         }}>
           {hours.map((h, i) => (
@@ -131,7 +127,7 @@ export function DayView({ day, now, onPlan }: { day: Day; now: { day: Day; min: 
             </View>
           )}
         </View>
-      </Scroll>
+      </PlanScroll>
     </View>
   );
 }
@@ -140,6 +136,6 @@ const styles = StyleSheet.create({
   one: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 0 },
   block: { flex: 1, flexDirection: 'row', overflow: 'hidden' },
   lifted: { elevation: 8, shadowColor: '#2B1D18', shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  loose: { height: 60 },
+  loose: { height: DAY.pills },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 42, paddingHorizontal: 11, borderRadius: 4, borderWidth: 1 },
 });

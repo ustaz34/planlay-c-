@@ -2,7 +2,7 @@
   "expo": {
     "name": "Planlay",
     "slug": "planlay",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,11 +12,12 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#23266B",
+        "backgroundColor": "#2B3A67",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "com.planlay.app",
+      "versionCode": 2,
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -36,12 +37,12 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 132,
-          "backgroundColor": "#23266B"
+          "backgroundColor": "#2B3A67"
         }
       ],
       "expo-router"
     ],
     "scheme": "planlay",
-    "backgroundColor": "#E7E9F2"
+    "backgroundColor": "#F3EADA"
   }
 }
