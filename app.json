@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Planlay",
+    "slug": "planlay",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.planlay.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#23266B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.planlay.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#23266B"
+        }
+      ]
+    ],
+    "scheme": "planlay",
+    "backgroundColor": "#E7E9F2"
+  }
+}

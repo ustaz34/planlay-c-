@@ -1,0 +1,48 @@
+import type { Day } from './dates';
+
+export type Kind = 'is' | 'ogren' | 'beden' | 'ev' | 'keyif';
+export type Repeat = 'none' | 'daily' | 'weekdays' | 'weekly';
+export type Scope = 'week' | 'month' | 'year';
+
+export type Task = {
+  id: string;
+  title: string;
+  kind: Kind;
+  /** Boşsa sepettedir. Tekrarlayan işte başladığı gün. */
+  day: Day | null;
+  /** Gece yarısından dakika; boşsa saati yok */
+  start: number | null;
+  dur: number;
+  repeat: Repeat;
+  /** Bittiği günler. Tekrarsız işte en çok bir gün olur. */
+  done: Day[];
+  /** Tekrarın atlandığı günler */
+  skip: Day[];
+  goal: string | null;
+  remind: boolean;
+};
+
+/** Bir işin belli bir günkü hâli */
+export type Item = { task: Task; day: Day; start: number | null; end: number | null; done: boolean };
+
+export type Goal = { id: string; title: string; kind: Kind; scope: Scope; key: string; target: number; extra: number };
+export type Log = { id: string; day: Day; at: number; ms: number; kind: Kind; taskId: string; title: string };
+
+export type ListStyle = 'shop' | 'todo' | 'track' | 'plain';
+export type ListItem = { id: string; name: string; cat: string; done: boolean; days: Day[] };
+export type List = { id: string; name: string; style: ListStyle; items: ListItem[] };
+
+export type Settings = {
+  name: string;
+  focus: number;
+  rest: number;
+  longRest: number;
+  rounds: number;
+  dayStart: number;
+  dayEnd: number;
+  brief: number | null;
+  review: number | null;
+  lead: number;
+  theme: 'auto' | 'light' | 'dark';
+  onboarded: boolean;
+};
