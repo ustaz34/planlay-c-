@@ -5,7 +5,7 @@ import { keyOf, progress } from '../../lib/plan';
 import type { Scope } from '../../lib/types';
 import { useStore } from '../../store';
 import { useTheme } from '../../theme';
-import { Eye } from '../Kilim';
+import { KindEye } from '../Kilim';
 import { Btn, buzz, IconBtn, Section, Serif, T } from '../kit';
 
 export const SCOPE_NAME: Record<Scope, string> = { week: 'Haftanın hedefleri', month: 'Ayın hedefleri', year: 'Yılın hedefleri' };
@@ -29,7 +29,7 @@ export function Goals({ scope, day }: { scope: Scope; day: Day }) {
         const up = goals.find((x) => x.id === g.parent);
         return (
           <View key={g.id} style={[styles.row, { borderColor: t.line }]}>
-            <Eye size={34} ratio={n / g.target} color={t.kind[g.kind]} />
+            <KindEye size={34} ratio={n / g.target} kind={g.kind} />
             <Pressable accessibilityRole="button" style={{ flex: 1, paddingVertical: 10 }} onPress={() => router.push({ pathname: '/hedef', params: { id: g.id } })}>
               <T w="m" numberOfLines={2}>{g.title}</T>
               <T size="xs" soft>{n}/{g.target}{n >= g.target ? ', tamam' : ''}{up ? ` · ${up.title} hedefine ekleniyor` : ''}</T>

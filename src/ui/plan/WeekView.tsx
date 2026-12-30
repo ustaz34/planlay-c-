@@ -26,14 +26,14 @@ export function WeekView({ day, now, onDay }: { day: Day; now: { day: Day; min: 
           const loose = items.filter((i) => i.start === null);
           return (
             <Pressable key={d} accessibilityRole="button" accessibilityLabel={`${dayName(d, now.day)}, ${items.length} iş, ${items.filter((i) => i.done).length} bitti`} onPress={() => onDay(d)} style={{ flex: 1 }}>
-              <View style={[styles.top, { borderColor: on ? t.kind.beden : t.line }]}>
+              <View style={[styles.top, { borderColor: on ? t.accent : t.line }]}>
                 <T size="xs" soft={!on} w={on ? 's' : 'r'}>{DAYS2[weekday(d)]}</T>
                 <Serif size={20} color={on ? t.ink : t.soft} style={{ lineHeight: 25 }}>{fromDay(d).getDate()}</Serif>
               </View>
               <View style={[styles.lane, { borderColor: t.line, backgroundColor: on ? t.panel : 'transparent' }]}>
                 {items.filter((i) => i.start !== null).map((i) => (
                   <View key={i.task.id} style={{ position: 'absolute', left: 2, right: 2, top: y(i.start!), height: Math.max(5, y(i.end!) - y(i.start!) - 1.5), flexDirection: 'row', backgroundColor: i.done ? 'transparent' : t.kind[i.task.kind] + t.tint, borderWidth: i.done ? 1 : 0, borderColor: t.line }}>
-                    <View style={{ width: 6, backgroundColor: i.done ? t.line : t.yarn[i.task.kind] }} />
+                    <View style={{ width: 6, backgroundColor: i.done ? t.line : t.dye[t.dyeOf[i.task.kind]].yarn }} />
                   </View>
                 ))}
                 {on && now.min >= from && now.min <= to && <View style={{ position: 'absolute', left: 0, right: 0, top: y(now.min), height: 1.5, backgroundColor: t.danger }} />}

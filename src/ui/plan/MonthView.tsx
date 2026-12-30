@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { DAYS2, dayName, fromDay, monthOf, type Day } from '../../lib/dates';
 import { dayStat, monthGrid } from '../../lib/plan';
 import { useStore } from '../../store';
-import { KIND_NAME, KINDS, useTheme } from '../../theme';
-import { Eye } from '../Kilim';
+import type { Kind } from '../../lib/types';
+import { useTheme } from '../../theme';
+import { Eye, KindEye } from '../Kilim';
 import { T } from '../kit';
 
 /** Her gün bir göz: en çok süre ayrılan türün rengi, bitirme oranı kadar dolu */
@@ -20,25 +21,26 @@ export function MonthView({ day, now, onDay }: { day: Day; now: Day; onDay: (d: 
           {cells.slice(w * 7, w * 7 + 7).map((c, i) => c ? (
             <Pressable key={c.d} accessibilityRole="button" accessibilityLabel={`${dayName(c.d, now)}, ${c.s.total} iş, ${c.s.done} bitti`} onPress={() => onDay(c.d)}
               style={({ pressed }) => [styles.cell, { opacity: pressed ? 0.6 : 1 }]}>
-              <Eye size={33} ratio={c.s.ratio} color={c.s.kind ? t.kind[c.s.kind] : t.yarn.warp} />
-              <View style={{ borderBottomWidth: 2, borderColor: c.d === now ? t.kind.beden : 'transparent', paddingHorizontal: 3 }}><T size="xs" w={c.d === now ? 'b' : 'm'} soft={c.d !== now}>{fromDay(c.d).getDate()}</T></View>
+              {c.s.kind ? <KindEye size={33} ratio={c.s.ratio} kind={c.s.kind} /> : <Eye size={33} ratio={0} color={t.warp} />}
+              <View style={{ borderBottomWidth: 2, borderColor: c.d === now ? t.accent : 'transparent', paddingHorizontal: 3 }}><T size="xs" w={c.d === now ? 'b' : 'm'} soft={c.d !== now}>{fromDay(c.d).getDate()}</T></View>
             </Pressable>
           ) : <View key={i} style={styles.cell} />)}
         </View>
       ))}
-      <Legend />
+      <Legend used={cells.map((c) => c?.s.kind)} />
     </View>
   );
 }
 
-export function Legend() {
+/** Yalnız görünen türler, listedeki sırayla */
+export function Legend({ used }: { used: (Kind | null | undefined)[] }) {
   const t = useTheme();
   return (
     <View style={styles.legend}>
-      {KINDS.map((k) => (
-        <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <View style={{ width: 8, height: 8, transform: [{ rotate: '45deg' }], backgroundColor: t.kind[k] }} />
-          <T size="xs" soft>{KIND_NAME[k]}</T>
+      {t.kinds.filter((k) => used.includes(k.id)).map((k) => (
+        <View key={k.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <KindEye size={14} ratio={1} kind={k.id} />
+          <T size="xs" soft>{k.name}</T>
         </View>
       ))}
     </View>

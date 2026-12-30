@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clock, dur } from '../lib/dates';
 import type { Settings } from '../lib/types';
@@ -7,6 +8,8 @@ import { askNotifications, liveStatus, openLiveSettings } from '../live';
 import { useStore } from '../store';
 import { PAD, useTheme } from '../theme';
 import { Btn, Field, Head, Section, Seg, Step, T } from '../ui/kit';
+import { Icon } from '../ui/Icon';
+import { KindEye } from '../ui/Kilim';
 import { Page, Scroll } from '../ui/Page';
 import { close } from '../ui/Sheet';
 
@@ -70,8 +73,17 @@ export default function SettingsPage() {
         <Line name="Uzun mola" about="Her dört turda bir">{num('Uzun mola', 'longRest', 5, 5, 60)}</Line>
         <Line name="Tur">{num('Tur', 'rounds', 1, 1, 8, '')}</Line>
 
+        <Section title="Türler" right={<Btn small quiet text="Yeni tür" onPress={() => router.push('/tur')} />} />
+        {t.kinds.map((k) => (
+          <Pressable key={k.id} accessibilityRole="button" accessibilityLabel={`${k.name} türünü düzenle`} onPress={() => router.push({ pathname: '/tur', params: { id: k.id } })} style={({ pressed }) => [styles.line, styles.kind, { borderColor: t.line, opacity: pressed ? 0.6 : 1 }]}>
+            <KindEye kind={k.id} size={24} ratio={1} />
+            <T w="m" style={{ flex: 1 }}>{k.name}</T>
+            <Icon name="ileri" size={16} color={t.soft} />
+          </Pressable>
+        ))}
+
         <Section title="Bildirimler" />
-        <View style={[styles.box, { borderColor: status === 'blocked' ? t.danger : t.kind.ev }]}>
+        <View style={[styles.box, { borderColor: status === 'blocked' ? t.danger : t.dye.zeytin.ink }]}>
           <View style={{ flex: 1 }}><T w="s">{STATUS[status][0]}</T><T size="s" soft>{STATUS[status][1]}</T></View>
           {(status === 'off' || status === 'blocked') && <Btn small text="Aç" onPress={async () => {
             if (status === 'blocked' && await askNotifications()) return setStatus(liveStatus());
@@ -88,6 +100,7 @@ export default function SettingsPage() {
 }
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 62, borderBottomWidth: 1 },
+  kind: { minHeight: 52, gap: 14 },
   name: { flex: 1.6, minWidth: 0, minHeight: 48, fontSize: 19, textAlign: 'right', borderBottomWidth: 0 },
   box: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 3, paddingVertical: 14, marginTop: 4 },
 });

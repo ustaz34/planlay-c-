@@ -44,6 +44,7 @@ export default function Root() {
             <Stack.Screen name="oneri" options={sheet} />
             <Stack.Screen name="hedef" options={sheet} />
             <Stack.Screen name="yeni-liste" options={sheet} />
+            <Stack.Screen name="tur" options={sheet} />
           </Stack.Protected>
           <Stack.Protected guard={!onboarded}>
             <Stack.Screen name="hosgeldin" options={{ animation: 'fade' }} />

@@ -1,4 +1,6 @@
 // Dokuma çizimleri: her işlev SVG yolu ya da renk rolü taşıyan katmanlar verir. Çizim src/ui/Kilim.tsx içinde.
+import type { Motif } from './kinds';
+
 type Pt = [number, number];
 const f = (n: number) => String(Math.round(n * 100) / 100);
 const poly = (pts: Pt[]) => `M${pts.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}z`;
@@ -66,19 +68,53 @@ export function threads(w: number, h: number, gap: number) {
   return d;
 }
 
-/** 8 satırlı basamaklı göz; alttan yukarı oran kadar dolar */
-const EYE = [2, 4, 6, 8, 8, 6, 4, 2];
-export const EYE_ROWS = EYE.length;
-export const eyePath = (rows: number) => {
-  let p = '';
-  for (let k = 0; k < rows; k++) {
-    const y = EYE_ROWS - 1 - k;
-    // satırlar arasında kıl payı çizgi kalmasın diye bindirilir
-    p += `M${(8 - EYE[y]) / 2} ${y}h${EYE[y]}v${k ? 1.03 : 1}h${-EYE[y]}z`;
-  }
-  return p;
+// Türlerin işareti: 8x8 ızgara, # dolu, o çekirdek. Göz dışındakiler de aynı kutuya oturur.
+const GRID: Record<Motif, string[]> = {
+  goz: ['...##...', '..####..', '.######.', '###oo###', '###oo###', '.######.', '..####..', '...##...'],
+  boynuz: ['##....##', '#.#..#.#', '#.####.#', '..#oo#..', '..#oo#..', '#.####.#', '#.#..#.#', '##....##'],
+  agac: ['...##...', '..####..', '.######.', '..#oo#..', '.######.', '########', '...##...', '..####..'],
+  saat: ['########', '.######.', '..####..', '...oo...', '...oo...', '..####..', '.######.', '########'],
+  halka: ['.######.', '########', '###..###', '##....##', '##....##', '###..###', '########', '.######.'],
+  heybe: ['..####..', '.##..##.', '.#....#.', '########', '###oo###', '###oo###', '########', '.######.'],
+  kelebek: ['##....##', '###..###', '########', '.##oo##.', '.##oo##.', '########', '###..###', '##....##'],
+  ucgen: ['...##...', '...##...', '..####..', '..####..', '.##oo##.', '.##oo##.', '########', '########'],
+  tarak: ['########', '########', '###oo###', '########', '##.##.##', '##.##.##', '##.##.##', '##.##.##'],
 };
+export const EYE_ROWS = 8;
+const full = (g: string[], x: number, y: number) => (g[y]?.[x] ?? '.') !== '.';
+/** Dış çizgi: dolu karenin boş komşuya bakan kenarları */
+const outline = (g: string[]) => {
+  let d = '';
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if (full(g, x, y)) {
+    if (!full(g, x, y - 1)) d += `M${x} ${y}h1`;
+    if (!full(g, x, y + 1)) d += `M${x} ${y + 1}h1`;
+    if (!full(g, x - 1, y)) d += `M${x} ${y}v1`;
+    if (!full(g, x + 1, y)) d += `M${x + 1} ${y}v1`;
+  }
+  return d;
+};
+/** Alttan yukarı n satır dolu */
+const fill = (g: string[], n: number) => {
+  let d = '';
+  for (let y = 8 - n; y < 8; y++) for (let x = 0; x < 8; x++) if (full(g, x, y)) {
+    let e = x + 1;
+    while (full(g, e, y)) e++;
+    // satırlar arasında kıl payı çizgi kalmasın diye bindirilir
+    d += `M${x} ${y}h${e - x}v${y < 7 ? 1.03 : 1}h${x - e}z`;
+    x = e;
+  }
+  return d;
+};
+const core = (g: string[]) => {
+  const c = g.flatMap((r, y) => [...r].flatMap((v, x) => (v === 'o' ? [[x, y]] : [])));
+  if (!c.length) return '';
+  const xs = c.map((p) => p[0]), ys = c.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs) + 1) / 2, cy = (Math.min(...ys) + Math.max(...ys) + 1) / 2;
+  return dia(cx, cy, 1.45, ys.length > 2 ? 1.45 : 0.9);
+};
+type Sign = { line: string; core: string; rows: string[] };
+export const SIGN = Object.fromEntries(Object.entries(GRID).map(([k, g]) => [k, { line: outline(g), core: core(g), rows: Array.from({ length: 9 }, (_, n) => fill(g, n)) }])) as Record<Motif, Sign>;
 export const eyeLine = stepDia(4, 4, 4, 4, 4);
-export const eyeCore = dia(4, 4, 1.45, 1.45);
+export const eyeCore = SIGN.goz.core;
 /** Başlanmış iş hiç boş, bitmemiş iş hiç dolu görünmez */
 export const eyeRows = (ratio: number) => (ratio <= 0 ? 0 : ratio >= 1 ? EYE_ROWS : Math.max(1, Math.min(EYE_ROWS - 1, Math.round(ratio * EYE_ROWS))));

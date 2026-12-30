@@ -9,7 +9,7 @@ import type { Item } from '../../lib/types';
 import { useStore } from '../../store';
 import { PAD, useTheme } from '../../theme';
 import { Icon } from '../Icon';
-import { Border, Eye } from '../Kilim';
+import { Border, KindEye } from '../Kilim';
 import { Btn, buzz, Serif, T } from '../kit';
 import { Scroll } from '../Page';
 
@@ -60,7 +60,7 @@ function Block({ item, col, cols, top0, width, min }: { item: Item; col: number;
           style={[styles.block, { backgroundColor: t.bg }, at !== null && styles.lifted]}>
           {!done && <View style={[StyleSheet.absoluteFill, { backgroundColor: kind + t.tint }]} />}
           {done && <View style={[StyleSheet.absoluteFill, { borderWidth: 1, borderColor: t.line }]} />}
-          <View style={{ width: slim ? 6 : BAND, overflow: 'hidden' }}>{slim ? <View style={{ flex: 1, backgroundColor: done ? t.line : t.yarn[task.kind] }} /> : <Border width={BAND} height={h} kind={task.kind} done={done} />}</View>
+          <View style={{ width: slim ? 6 : BAND, overflow: 'hidden' }}>{slim ? <View style={{ flex: 1, backgroundColor: done ? t.line : t.dye[t.dyeOf[task.kind]].yarn }} /> : <Border width={BAND} height={h} dye={t.dyeOf[task.kind]} done={done} />}</View>
           <View style={[styles.words, { paddingLeft: slim ? 6 : 11 }, h < 48 && styles.one]}>
             <T size={h < 34 ? 's' : 'm'} w="s" soft={done} numberOfLines={h < 60 ? 1 : 2} style={[{ flexShrink: 1 }, h < 34 && { lineHeight: 18 }, done && { textDecorationLine: 'line-through' }]}>{task.title}</T>
             {(h >= 48 || cols === 1) && <T size={h < 48 ? 'xs' : 's'} soft color={past ? t.danger : undefined} numberOfLines={1}>{clock(at ?? task.start!)}, {dur(task.dur)}{past ? ', saati geçti' : ''}</T>}
@@ -96,7 +96,7 @@ export function DayView({ day, now, onPlan }: { day: Day; now: { day: Day; min: 
             {onPlan && <Btn small text="Günümü planla" onPress={onPlan} />}
             {loose.map(({ task, done }) => (
               <Pressable key={task.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/ekle', params: { id: task.id, day } })} style={[styles.pill, { backgroundColor: t.panel, borderColor: t.line }]}>
-                <Eye size={16} ratio={done ? 1 : 0} color={t.kind[task.kind]} />
+                <KindEye size={16} ratio={done ? 1 : 0} kind={task.kind} />
                 <T size="s" w="m" soft={done} numberOfLines={1} style={{ maxWidth: 190 }}>{task.title}</T>
               </Pressable>
             ))}

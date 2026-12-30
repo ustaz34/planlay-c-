@@ -38,7 +38,7 @@ export function Shuttle({ onStart }: { onStart: () => void }) {
       accessible accessibilityRole="button" accessibilityLabel="Odağı başlat" onAccessibilityTap={fire}
       // dokunup bırakan görsün: mekik biraz oynar, kaydırılması gerektiği anlaşılır
       onTouchEnd={() => { if (x.get() === 0) x.set(withSequence(withTiming(26, { duration: 130 }), withSpring(0))); }}>
-      <Animated.View style={[styles.thread, { backgroundColor: t.kind.beden }, thread]} />
+      <Animated.View style={[styles.thread, { backgroundColor: t.accent }, thread]} />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.hint, hint]}><T w="m" soft>Mekiği kaydır, başla</T></Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.thumb, { backgroundColor: t.main }, thumb]}><Icon name="odak" size={40} color={t.onMain} weight={1.3} /></Animated.View>

@@ -8,7 +8,7 @@ import { useStore, type Ended } from './store';
 import { LIGHT } from './theme';
 
 /** Bildirim renkleri temadan bağımsızdır; sistem zemini bilinmez */
-export const PAINT: Paint = { kind: (k) => LIGHT.kind[k], rest: LIGHT.kind.ev };
+export const PAINT: Paint = { kind: (k) => LIGHT.dye[useStore.getState().kinds.find((x) => x.id === k)?.dye ?? 'civit'].ink, rest: LIGHT.dye.zeytin.ink };
 
 const parse = (json: string | null): Session | null => (json ? (JSON.parse(json) as Session) : null);
 
@@ -60,7 +60,7 @@ export function useLiveSync() {
     send();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const off = useStore.subscribe((a, b) => {
-      if (a.tasks === b.tasks && a.settings === b.settings) return;
+      if (a.tasks === b.tasks && a.kinds === b.kinds && a.settings === b.settings) return;
       clearTimeout(timer);
       timer = setTimeout(send, 400);
     });

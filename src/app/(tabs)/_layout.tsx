@@ -25,9 +25,9 @@ function Bar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
           const e = emitter.emit({ type: 'tabPress', target: r.key, canPreventDefault: true });
           if (!on && !e.defaultPrevented) navigateToTab(r.key);
         }}>
-        <Icon name={icon} size={24} color={on ? t.ink : t.soft} fill={on && icon === 'bugun' ? t.kind.beden : undefined} weight={on ? 2.1 : 1.6} />
+        <Icon name={icon} size={24} color={on ? t.ink : t.soft} fill={on && icon === 'bugun' ? t.accent : undefined} weight={on ? 2.1 : 1.6} />
         <T size="xs" w={on ? 's' : 'm'} soft={!on}>{name}</T>
-        {r.name === 'odak' && busy && !on && <View style={[styles.dot, { backgroundColor: t.kind.beden }]} />}
+        {r.name === 'odak' && busy && !on && <View style={[styles.dot, { backgroundColor: t.accent }]} />}
       </Pressable>
     );
   };

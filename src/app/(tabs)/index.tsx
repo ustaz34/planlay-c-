@@ -75,7 +75,7 @@ export default function Today() {
             <View key={tip.id}>
               <Serif italic size={17} color={t.soft}>{tip.text}</Serif>
               <View style={styles.tip}>
-                {tip.type !== 'insight' && <Btn small quiet color={t.kind.beden} text={tip.action} onPress={() => run(tip)} />}
+                {tip.type !== 'insight' && <Btn small quiet color={t.accent} text={tip.action} onPress={() => run(tip)} />}
                 <Btn small quiet color={t.soft} text="Gizle" onPress={() => hide(tip.id)} />
                 {i === nudge.length - 1 && shown.length > 1 && <Btn small quiet color={t.soft} text={more ? 'Daha az' : `${shown.length - 1} öneri daha`} onPress={() => setMore(!more)} />}
               </View>

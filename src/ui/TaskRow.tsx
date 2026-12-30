@@ -6,7 +6,7 @@ import type { Task } from '../lib/types';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import { Icon } from './Icon';
-import { Eye } from './Kilim';
+import { KindEye } from './Kilim';
 import { buzz, Serif, T } from './kit';
 
 /** Saat solda, iş ortada, göz sağda. Satıra dokununca iş açılır; odak oradan başlar. */
@@ -29,7 +29,7 @@ export const TaskRow = memo(function TaskRow({ task, day, done, late, timed }: {
       </Pressable>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={task.title} style={styles.check}
         onPress={() => { if (!done) buzz('done'); toggle(task.id, day); }}>
-        <Eye size={25} ratio={done ? 1 : 0} color={t.kind[task.kind]} />
+        <KindEye size={25} ratio={done ? 1 : 0} kind={task.kind} />
       </Pressable>
     </View>
   );

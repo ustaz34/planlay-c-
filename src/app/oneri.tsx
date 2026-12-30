@@ -36,7 +36,7 @@ export default function Suggest() {
       {rows.map((r) => (
         <Pressable key={r.id} disabled={!r.mine} accessibilityRole="button" onPress={() => setOff([...off, r.id])} style={[styles.row, { opacity: r.mine ? 1 : 0.6 }]}>
           <Serif size={18} style={styles.time}>{clock(r.start)}</Serif>
-          <View style={{ alignSelf: 'center' }}><Border width={11} height={Math.round(Math.min(96, 30 + r.dur * 0.4))} kind={r.kind} /></View>
+          <View style={{ alignSelf: 'center' }}><Border width={11} height={Math.round(Math.min(96, 30 + r.dur * 0.4))} dye={t.dyeOf[r.kind]} /></View>
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <T w="m" numberOfLines={2}>{r.title}</T>
             <T size="xs" soft>{dur(r.dur)}{r.mine ? '' : ', zaten planda'}</T>

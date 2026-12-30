@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { logDay, type State } from './lib/assistant';
 import { addDays, today, type Day } from './lib/dates';
 import type { Placement } from './lib/plan';
-import { BUILTIN, dropKind, type KindDef } from './lib/kinds';
+import { BUILTIN, dropKind, safeKind, type KindDef } from './lib/kinds';
 import { migrate, VERSION } from './lib/migrate';
 import type { Session } from './lib/session';
 import type { Goal, List, ListStyle, Log, Settings, Task } from './lib/types';
@@ -140,10 +140,11 @@ export const useStore = create<Store>()(persist((set, get) => {
       const known = new Set(get().logs.map((l) => l.id));
       const fresh = list.filter((e) => !known.has(e.id));
       if (!fresh.length) return;
-      const logs: Log[] = fresh.map((e) => ({ id: e.id, day: logDay(e.at), at: e.at, ms: e.ms, kind: e.kind, taskId: e.taskId, title: e.title }));
+      const logs: Log[] = fresh.map((e) => ({ id: e.id, day: logDay(e.at), at: e.at, ms: e.ms, kind: safeKind(get().kinds, e.kind), taskId: e.taskId, title: e.title }));
       set({ logs: [...get().logs, ...logs], ended: fresh[fresh.length - 1] });
     },
-    setSession: (session) => set({ session }),
+    // bildirim tarafındaki oturum, bu arada silinmiş bir türü taşıyor olabilir
+    setSession: (session) => set({ session: session && { ...session, kind: safeKind(get().kinds, session.kind) } }),
     setEnded: (ended) => set({ ended }),
     set: (p) => set({ settings: { ...get().settings, ...p } }),
     revert: () => {

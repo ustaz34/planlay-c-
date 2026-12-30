@@ -35,7 +35,7 @@ export default function NewList() {
             <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setStyle(k)} style={[styles.opt, { borderColor: t.line }, i === STYLES.length - 1 && { borderBottomWidth: 0 }]}>
               <Icon name={icon} size={22} weight={1.6} color={on ? t.ink : t.soft} />
               <View style={{ flex: 1 }}><T w={on ? 's' : 'm'}>{STYLE_NAME[k]}</T><T size="s" soft>{about}</T></View>
-              <Eye size={20} ratio={on ? 1 : 0} color={on ? t.kind.beden : t.soft} />
+              <Eye size={20} ratio={on ? 1 : 0} color={on ? t.accent : t.soft} />
             </Pressable>
           );
         })}

@@ -28,7 +28,7 @@ export const TrackRow = memo(function TrackRow({ list, item, day, onLong }: { li
         {lastDays(day, 7).map((d) => (
           <Pressable key={d} accessibilityRole="checkbox" accessibilityState={{ checked: item.days.includes(d) }} accessibilityLabel={`${item.name}, ${dayName(d, day)}`}
             onPress={() => toggle(d)} style={styles.cell}>
-            <Eye size={23} ratio={item.days.includes(d) ? 1 : 0} color={t.kind.ev} line={d === day ? t.ink : t.soft} />
+            <Eye size={23} ratio={item.days.includes(d) ? 1 : 0} color={t.dye.zeytin.ink} line={d === day ? t.ink : t.soft} />
             <T size="xs" soft={d !== day} w={d === day ? 's' : 'r'}>{DAYS2[weekday(d)]}</T>
           </Pressable>
         ))}

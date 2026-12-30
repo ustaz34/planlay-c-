@@ -64,7 +64,7 @@ export default function ListPage() {
   const row = (i: ListItem) => (
     <View key={i.id} style={[styles.row, { borderColor: t.line }]}>
       <Pressable accessibilityRole={style === 'plain' ? undefined : 'checkbox'} accessibilityState={style === 'plain' ? undefined : { checked: i.done }} disabled={style === 'plain'} onPress={() => toggle(i)} style={styles.body}>
-        {style === 'plain' ? <View style={{ width: 7, height: 7, transform: [{ rotate: '45deg' }], backgroundColor: t.kind.beden, marginHorizontal: 9 }} /> : <Eye size={24} ratio={i.done ? 1 : 0} color={t.kind.ev} />}
+        {style === 'plain' ? <View style={{ width: 7, height: 7, transform: [{ rotate: '45deg' }], backgroundColor: t.accent, marginHorizontal: 9 }} /> : <Eye size={24} ratio={i.done ? 1 : 0} color={t.dye.zeytin.ink} />}
         <T w="m" soft={i.done} style={[{ flex: 1 }, i.done && { textDecorationLine: 'line-through' }]}>{i.name}</T>
       </Pressable>
       <IconBtn name="kapat" size={14} color={t.soft} label={`${i.name}: sil`} onPress={() => drop(i)} style={{ marginRight: -14 }} />
@@ -77,7 +77,7 @@ export default function ListPage() {
     const empty = !items.some((i) => i.cat === c);
     return (
       <View style={styles.cat}>
-        <Serif size={19} color={t.kind.beden} accessibilityRole="header" style={{ flex: 1 }}>{c}</Serif>
+        <Serif size={19} color={t.accent} accessibilityRole="header" style={{ flex: 1 }}>{c}</Serif>
         {empty && <IconBtn name="kapat" size={14} color={t.soft} label={`${c} bölümünü sil`} onPress={() => { editList(id, { cats: cats.filter((x) => x !== c) }, `${c} bölümü silindi`); if (cat === c) setCat(''); }} />}
         <IconBtn name="arti" size={18} color={t.soft} label={`${c} bölümüne ekle`} onPress={() => write(c)} style={{ marginRight: -14 }} />
       </View>
@@ -108,7 +108,7 @@ export default function ListPage() {
         <View style={{ borderTopWidth: 1, borderColor: t.line, marginHorizontal: PAD, paddingTop: 8, paddingBottom: 10 + bottom }}>
           {(naming || !!cat) && (
             <View style={styles.to}>
-              <T size="s" color={t.kind.beden} w="s" numberOfLines={1} style={{ flex: 1 }}>{naming ? 'Yeni bölüm' : `${cat} bölümüne`}</T>
+              <T size="s" color={t.accent} w="s" numberOfLines={1} style={{ flex: 1 }}>{naming ? 'Yeni bölüm' : `${cat} bölümüne`}</T>
               <IconBtn name="kapat" size={13} color={t.soft} label="Bölümü bırak" onPress={() => { setNaming(false); setCat(''); }} style={{ marginRight: -14 }} />
             </View>
           )}

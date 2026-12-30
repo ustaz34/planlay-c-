@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
-import { type ReactNode } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import type { Kind } from '../lib/types';
-import { FONT, KIND_NAME, KINDS, PAD, useTheme } from '../theme';
+import { FONT, PAD, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 
 export const buzz = (kind: 'tick' | 'done' | 'grab' = 'tick') => {
@@ -58,16 +59,25 @@ export function Chip({ text, on, onPress, icon, color, onColor, label }: { text:
     <Pressable accessibilityRole="button" accessibilityLabel={label ?? text} accessibilityState={{ selected: !!on }} onPress={onPress} hitSlop={4}
       style={({ pressed }) => [styles.chip, { backgroundColor: bg, borderColor: on ? bg : t.line, opacity: pressed ? 0.7 : 1 }]}>
       {icon && <Icon name={icon} size={16} color={ink} weight={1.6} />}
-      <T size="s" w="m" color={ink}>{text}</T>
+      <T size="s" w="m" color={ink} style={{ flexShrink: 1 }}>{text}</T>
     </Pressable>
   );
 }
 
 export function KindPick({ value, onPick }: { value: Kind; onPick: (k: Kind) => void }) {
   const t = useTheme();
+  // buradan eklenen tür, pencere kapanınca seçili gelir
+  const asked = useRef(0);
+  useEffect(() => {
+    if (!asked.current || t.kinds.length <= asked.current) return;
+    asked.current = 0;
+    onPick(t.kinds[t.kinds.length - 1].id);
+  }, [t.kinds, onPick]);
   return (
     <View style={styles.wrap}>
-      {KINDS.map((k) => <Chip key={k} text={KIND_NAME[k]} on={k === value} color={t.kind[k]} onColor={t.onKind[k]} onPress={() => onPick(k)} />)}
+      {t.kinds.map((k) => <Chip key={k.id} text={k.name} on={k.id === value} color={t.kind[k.id]} onColor={t.onKind[k.id]} onPress={() => onPick(k.id)} />)}
+      <Chip icon="arti" text="Yeni tür" onPress={() => { asked.current = t.kinds.length; router.push('/tur'); }} />
+      <Chip text="Düzenle" label="Seçili türü düzenle" onPress={() => router.push({ pathname: '/tur', params: { id: value } })} />
     </View>
   );
 }
@@ -91,7 +101,7 @@ export function Seg<V extends string>({ value, options, onPick }: { value: V; op
     <View accessibilityRole="tablist" style={[styles.seg, { borderColor: t.line }]}>
       {options.map(([v, name]) => (
         <Pressable key={v} accessibilityRole="tab" accessibilityState={{ selected: v === value }} onPress={() => onPick(v)} hitSlop={{ left: 11, right: 11 }}
-          style={[styles.segItem, { borderColor: v === value ? t.kind.beden : 'transparent' }]}>
+          style={[styles.segItem, { borderColor: v === value ? t.accent : 'transparent' }]}>
           <T w={v === value ? 's' : 'r'} soft={v !== value} numberOfLines={1}>{name}</T>
         </Pressable>
       ))}
@@ -102,7 +112,7 @@ export function Seg<V extends string>({ value, options, onPick }: { value: V; op
 /** Altı çizgili yazı alanı */
 export function Field({ style, ...p }: TextInputProps) {
   const t = useTheme();
-  return <TextInput placeholderTextColor={t.soft} selectionColor={t.kind.beden} maxFontSizeMultiplier={1.3} {...p} style={[styles.field, { color: t.ink, borderColor: t.ink }, style]} />;
+  return <TextInput placeholderTextColor={t.soft} selectionColor={t.accent} maxFontSizeMultiplier={1.3} {...p} style={[styles.field, { color: t.ink, borderColor: t.ink }, style]} />;
 }
 
 /** Sayfa başlığı; sığmayan başlık kısalmadan önce küçülür */
@@ -136,7 +146,7 @@ const styles = StyleSheet.create({
   mid: { flex: 1, alignItems: 'center' },
   linkFace: { borderRadius: 0 },
   under: { textDecorationLine: 'underline' },
-  chip: { minHeight: 42, paddingHorizontal: 13, borderRadius: 4, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chip: { minHeight: 42, maxWidth: '100%', paddingHorizontal: 13, paddingVertical: 6, borderRadius: 4, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   step: { flexDirection: 'row', alignItems: 'center', marginRight: -14 },
   stepText: { minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },

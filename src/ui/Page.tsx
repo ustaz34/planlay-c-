@@ -28,7 +28,7 @@ export function Page({ children }: { children: ReactNode }) {
     <ScrollY.Provider value={y}>
       <View style={{ flex: 1, backgroundColor: t.bg, paddingLeft: edge }}>
         <View pointerEvents="none" style={[styles.edge, { width: edge }]}>
-          <Animated.View style={move}><Border width={edge} height={height + step * 6} kind="beden" /></Animated.View>
+          <Animated.View style={move}><Border width={edge} height={height + step * 6} dye="kok" /></Animated.View>
         </View>
         <View style={{ flex: 1, paddingTop: top }}>{children}</View>
       </View>
@@ -48,6 +48,6 @@ export function Scroll({ ref, ...p }: Omit<ComponentProps<typeof Animated.Scroll
 export function SheetEdge() {
   const { height } = useWindowDimensions();
   const edge = useEdge();
-  return <View pointerEvents="none" style={[styles.edge, { width: edge }]}><Border width={edge} height={height} kind="beden" /></View>;
+  return <View pointerEvents="none" style={[styles.edge, { width: edge }]}><Border width={edge} height={height} dye="kok" /></View>;
 }
 const styles = StyleSheet.create({ edge: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' } });

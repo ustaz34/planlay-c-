@@ -41,7 +41,7 @@ export default function Lists() {
               <Serif size={22} numberOfLines={1}>{l.name}</Serif>
               <T size="s" soft numberOfLines={1}>{sum(l)}</T>
             </View>
-            {l.style !== 'plain' && l.items.length > 0 && <Eye size={29} color={t.kind.ev}
+            {l.style !== 'plain' && l.items.length > 0 && <Eye size={29} color={t.dye.zeytin.ink}
               ratio={l.items.filter((i) => (l.style === 'track' ? i.days.includes(day) : i.done)).length / l.items.length} />}
           </Pressable>
         ))}
