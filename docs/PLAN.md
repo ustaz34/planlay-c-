@@ -4,7 +4,8 @@ Kişisel asistan gibi davranan günlük, haftalık, aylık ve yıllık planlayı
 Çıkış noktası liste widget'ıydı (alışveriş, yapılacaklar, takip, düz liste); tasarım ona bağlı değil.
 
 Durum işaretleri: `[x]` yazıldı ve denendi, `[~]` yazıldı ama gerçek telefonda denenmedi, `[ ]` yapılacak.
-Ekranlar web çıktısında, gerçek dokunma ve sürüklemeyle denendi; telefonda henüz denenmedi.
+Ekranlar web çıktısında, dokunma ve sürüklemeyle denendi. Bildirim modülü Robolectric ile (Android 9 ve 16) denendi.
+İkisi de telefonda henüz denenmedi; titreşim, klavye, canlı bildirimin görünüşü ve pil tasarrufu ancak orada görülür.
 
 ## Ana fikir: zaman dokunan bir kilimdir
 
@@ -65,7 +66,7 @@ Kararlar:
 Expo SDK 58, React Native 0.88, TypeScript. Kurulu: Expo Router, Reanimated, Gesture Handler, SVG, AsyncStorage, Zustand.
 Veriler yalnız telefonda durur (AsyncStorage, `src/store.ts`).
 `android/` klasörü üretilir (`npx expo prebuild -p android`), repoya girmez.
-Denetim: `npm run typecheck`, `npm run lint`, `npm test`.
+Denetim: `npm run typecheck`, `npm run lint`, `npm test`. Kotlin testleri: `android/` içinde `./gradlew :live:testDebugUnitTest` (test Java 21 ister).
 
 ## Logo
 
