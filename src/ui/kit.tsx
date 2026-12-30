@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   stepText: { minWidth: 56, textAlign: 'center', fontVariant: ['tabular-nums'] },
   seg: { flexDirection: 'row', gap: 22, borderBottomWidth: 1 },
   segItem: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 2, marginBottom: -1 },
-  field: { minHeight: 56, paddingHorizontal: 0, paddingVertical: 8, borderBottomWidth: 1.5, fontFamily: FONT.serif, fontSize: 22, outlineWidth: 0 },
+  field: { minHeight: 56, paddingHorizontal: 0, paddingVertical: 8, borderBottomWidth: 1.5, fontFamily: FONT.serif, fontSize: 22, outlineStyle: 'solid', outlineWidth: 0 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD, minHeight: 68 },
   section: { flexDirection: 'row', alignItems: 'center', minHeight: 48, marginTop: 24 },
 });

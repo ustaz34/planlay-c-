@@ -44,7 +44,7 @@ function Clock({ text, size, color, label }: { text: string; size: number; color
 /** İçerik eni ve ona göre saatin boyu; tezgâh enin yarısına yakınını alır */
 function useSizes() {
   const w = useInner() - PAD * 2;
-  return { w, rug: Math.min(180, Math.round(w * 0.44)) };
+  return { w, rug: Math.min(180, Math.round(w * (w < 280 ? 0.36 : 0.44))) };
 }
 /** Altta kalan boşluğu ölçüp yolluğun sıra boyunu verir */
 function useRows() {

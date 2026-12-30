@@ -94,7 +94,7 @@ export function RepeatPick({ value, day, onPick, onDay }: { value: Repeat; day: 
           </View>
           {!!r.count && <View style={styles.wrap}>
             <Step label="Kaç kez" value={`${r.count} kez`} onMinus={() => put({ count: Math.max(1, r.count! - 1) })} onPlus={() => put({ count: Math.min(MAX_COUNT, r.count! + 1) })} />
-            {[5, 20, 30, 50].map((n) => <Chip key={n} text={`${n}`} label={`${n} kez`} on={r.count === n} onPress={() => put({ count: n })} />)}
+            {[5, 20, 30].map((n) => <Chip key={n} text={`${n}`} label={`${n} kez`} on={r.count === n} onPress={() => put({ count: n })} />)}
           </View>}
           {ending && !!r.until && <DayPick value={r.until} basket={false} onPick={(d) => { if (d) put({ until: d < day ? day : d }); }} />}
         </View>

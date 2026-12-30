@@ -36,7 +36,7 @@ const titleOf = (z: Zoom, d: Day, now: Day): [string, string] => {
   if (z === 'week') {
     const w = weekOf(d).map(fromDay);
     const same = w[0].getMonth() === w[6].getMonth();
-    return [`${w[0].getDate()}${same ? '' : ` ${MONTHS[w[0].getMonth()].slice(0, 3)}`} – ${w[6].getDate()} ${same ? MONTHS[w[6].getMonth()] : MONTHS[w[6].getMonth()].slice(0, 3)}`, `${weekNo(d)}. hafta`];
+    return [`${w[0].getDate()}${same ? '' : ` ${MONTHS[w[0].getMonth()].slice(0, 3)}`} – ${w[6].getDate()} ${MONTHS[w[6].getMonth()].slice(0, same && MONTHS[w[6].getMonth()].length < 7 ? 6 : 3)}`, `${weekNo(d)}. hafta`];
   }
   if (z === 'month') return [MONTHS[x.getMonth()], String(y)];
   return [String(y), 'Yılın kilimi'];
